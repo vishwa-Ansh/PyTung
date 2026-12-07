@@ -36,9 +36,9 @@ class Trainer:
         print("Training started")
 ```
 
-`src/training/__init__.py` may be empty. The import below targets `train.py`
-directly; the package initializer is still needed for the regular Python package
-structure.
+`src/training/__init__.py` may be empty. Keeping it makes `training` a regular
+Python package; Python namespace packages are also supported when importing a
+module file from a directory without an initializer.
 
 ## 3. Write the entry point
 

@@ -131,15 +131,18 @@ print(result.code)
 transform_file("main.py", config=config, output="build/main.py")
 ```
 
-The API reference documents return values, source maps, and exceptions.
+See the [Python API reference](docs/api.md) for signatures, return values,
+source maps, and exceptions.
 
 ## Important behavior
 
 - Use `pytung run`, `pytung check`, or `pytung compile` for files containing
   PyTung syntax. `python main.py` cannot parse the custom import statement.
 - Imports resolve to Python modules or packages under configured alias roots.
-  Packages need an `__init__.py`. Missing exported names are reported by Python
-  when the program runs; `check` does not execute or inspect imported modules.
+  A directory imported as a package must contain `__init__.py`; module files
+  can also live in namespace package directories. Missing exported names are
+  reported by Python when the program runs; `check` does not execute or inspect
+  imported modules.
 - Alias paths cannot escape their configured roots. Symlink escapes are checked
   after path resolution.
 - `run` executes local code with normal Python privileges. PyTung is not a

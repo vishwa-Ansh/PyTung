@@ -1,0 +1,93 @@
+# Python API
+
+The supported public API is exported from the `pytung` package:
+
+```python
+from pytung import PyTungConfig, compile_source, transform_file
+```
+
+## `compile_source`
+
+```python
+compile_source(
+    source: str,
+    *,
+    filename: str = "<string>",
+    config: PyTungConfig | None = None,
+    validate_python: bool | None = None,
+) -> CompileResult
+```
+
+Transforms source text without writing files or executing the result. When
+`config` is omitted, the current working directory is the project root. The
+optional `validate_python` argument overrides the corresponding config setting
+for this call.
+
+```python
+from pathlib import Path
+from pytung import PyTungConfig, compile_source
+
+config = PyTungConfig(project_root=Path.cwd(), source_root="src")
+result = compile_source(
+    'import { Trainer } from "@/training/train"\n',
+    filename="main.py",
+    config=config,
+)
+print(result.code)
+```
+
+## `transform_file`
+
+```python
+transform_file(
+    path: str | pathlib.Path,
+    *,
+    config: PyTungConfig | None = None,
+    output: str | pathlib.Path | None = None,
+) -> CompileResult
+```
+
+Reads and transforms a UTF-8 Python source file. With no config, the source
+file's parent directory is the project root. If `output` is provided, generated
+code is written there; a relative output path is relative to the current
+working directory. The input is not changed.
+
+## Configuration object
+
+`PyTungConfig` is an immutable dataclass. Its main fields are:
+
+- `project_root`: base directory for configuration paths.
+- `source_root`: default target for the `@` alias.
+- `aliases`: additional alias-to-directory mappings.
+- `preserve_lines`: retain original line positions in generated code.
+- `validate_python`: parse generated code with `ast.parse`.
+- `cache`: reserved and currently unused.
+
+Example:
+
+```python
+config = PyTungConfig(
+    project_root=Path.cwd() / "my-project",
+    source_root="src",
+    aliases={"@models": "src/models"},
+)
+```
+
+## Result and errors
+
+Both functions return an immutable `CompileResult` containing:
+
+- `code`: generated Python source.
+- `diagnostics`: an empty tuple on successful compilation.
+- `source_map`: `SourceMap`, with `original_line(generated_line)` for mapping
+  generated line numbers back to the input.
+- `filename`: the source filename used for diagnostics and compilation.
+- `imports`: parsed immutable import records.
+
+Parsing, alias resolution, and transformed Python syntax errors raise
+`CompilationError`. Its `diagnostics` property contains source filename, line,
+column, code, and message. Configuration loading raises `ConfigError` for an
+invalid config. File operations can raise `OSError`/`UnicodeDecodeError`.
+
+`pytung run` is a CLI feature; execution is not part of `compile_source` or
+`transform_file`. See the [CLI reference](cli.md).
