@@ -1,24 +1,46 @@
 # Architecture
 
-PyTung processes a file in five stages:
+PyTung keeps parsing, path resolution, Python import execution, and CLI behavior
+in separate layers.
 
-1. Python's `tokenize` module scans source. Strings and comments are therefore
-   kept distinct from code.
-2. The parser recognizes the named import form and creates immutable
-   `ImportStatement` and `ImportedName` records.
-3. `ModuleResolver` maps aliases or project paths to Python modules and checks
-   resolved paths against configured roots.
-4. The generator replaces only custom import spans, preserving surrounding
-   source and optionally preserving line numbers.
-5. `ast.parse` validates the transformed source. The runtime compiles it with
-   the original filename and executes it as `__main__`.
+## Source pipeline
 
-The implementation has no runtime dependencies outside the Python standard
-library. Tokenization is used instead of regular-expression replacement because
-Python lexical context matters: import-like text inside strings and comments
-must be ignored. The initial grammar is intentionally small, so it does not
-need a separate parser framework.
+1. Python's `tokenize` module scans the file. It distinguishes code from strings,
+   comments, and f-strings without regex-only parsing.
+2. The parser creates immutable `ImportStatement` records for module imports
+   and named imports. Ordinary Python imports are not rewritten.
+3. Dotted module names are passed to Python's native import machinery at runtime.
+   Path-style sources are resolved through `ModuleResolver` and checked against
+   configured roots.
+4. The transformer emits valid Python that calls a small PyTung runtime adapter.
+   The adapter uses `importlib.import_module` and `getattr`; it does not wrap
+   imported objects.
+5. The transformed program is AST-validated, compiled with the original
+   filename, then executed as `__main__` by `pytung run`.
 
-The parser, result object, diagnostics, and resolver provide a base for future
-editor tooling. Syntax highlighting, autocomplete, go-to-definition, language
-server support, and type checker plugins are not included in this release.
+## Runtime semantics
+
+The adapter uses normal Python module caching and import hooks. Repeated imports
+return the same module object from `sys.modules`, and named bindings refer to
+the module's real attributes. PyTung does not import optional or third-party
+packages during its own startup; those packages load only when the source
+statement executes.
+
+Import failures are wrapped in source-aware `PyTungImportError` or
+`PyTungAttributeError` exceptions. The original Python exception is preserved
+as the chained cause. Other exceptions raised by user code are not wrapped.
+
+## Design choices
+
+- Tokenization protects Python lexical context. A small grammar does not need a
+  second parser dependency.
+- Runtime imports are dynamic, so PyTung works with any importable package
+  without maintaining a supported-package registry.
+- A small helper module centralizes import and attribute errors, while the
+  transformer only generates source-level bindings.
+- Source line padding and `SourceMap` preserve the connection between generated
+  code and the original file.
+
+The parser and resolver can support future editor tooling. Syntax highlighting,
+autocomplete, go-to-definition, language-server support, and type-checker
+plugins are not part of this release.

@@ -9,12 +9,12 @@ Use this layout:
 
 ```text
 my-project/
-├── main.py
-├── pytung.toml
-└── src/
-    └── training/
-        ├── __init__.py
-        └── train.py
+|-- main.py
+|-- pytung.toml
+`-- src/
+    `-- training/
+        |-- __init__.py
+        `-- train.py
 ```
 
 From `my-project/`, initialize the default configuration:
@@ -45,18 +45,18 @@ module file from a directory without an initializer.
 Put this in `main.py`:
 
 ```python
+import json from "json"
 import { Trainer } from "@/training/train"
 
 trainer = Trainer()
 trainer.train()
+print(json.dumps({"status": "complete"}))
 ```
 
-`@/training/train` means “look below the configured source root, then import
-`training.train`.” The generated import is:
-
-```python
-from training.train import Trainer
-```
+`@/training/train` means "look below the configured source root, then load the
+`training.train` module." PyTung binds the real `Trainer` object from that
+module into the current Python scope. The `json` statement imports the real
+standard-library module object.
 
 ## 4. Check and run
 
@@ -65,9 +65,9 @@ pytung check main.py
 pytung run main.py
 ```
 
-`check` validates custom import paths and the transformed Python syntax. It
-does not execute `main.py`. `run` transforms and executes the file, and the
-original `main.py` remains unchanged.
+`check` validates PyTung syntax, configured local paths, and transformed Python
+syntax without importing modules or executing `main.py`. `run` loads modules
+when each import statement executes. The original `main.py` remains unchanged.
 
 ## 5. Add an alias (optional)
 
@@ -83,9 +83,8 @@ source_root = "src"
 "@training" = "src/training"
 ```
 
-You can now write `import { Trainer } from "@training/train"`. PyTung still
-generates the import name relative to the source root, so the module is
-`training.train`.
+You can now write `import { Trainer } from "@training/train"`. The alias maps
+that path to the same `training.train` module beneath `src`.
 
 For all CLI commands, see the [CLI reference](cli.md). For the complete config
 schema, see [Configuration](configuration.md).

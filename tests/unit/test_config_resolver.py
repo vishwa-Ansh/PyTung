@@ -64,6 +64,19 @@ def test_project_relative_and_absolute_paths_are_root_checked(tmp_path: Path) ->
         resolver.resolve(str(outside))
 
 
+def test_absolute_alias_root_keeps_package_qualification(tmp_path: Path) -> None:
+    external_package = tmp_path / "external" / "library"
+    external_package.mkdir(parents=True)
+    (external_package / "__init__.py").write_text("")
+    (external_package / "module.py").write_text("")
+    config = PyTungConfig(
+        project_root=tmp_path,
+        source_root="src",
+        aliases={"@library": str(external_package)},
+    )
+    assert ModuleResolver(config).resolve("@library/module") == "library.module"
+
+
 @pytest.mark.parametrize("path", ["@/../outside", "@/a/../../outside"])
 def test_path_traversal_rejected(tmp_path: Path, path: str) -> None:
     with pytest.raises(ResolutionError, match="unsafe"):

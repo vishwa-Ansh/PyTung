@@ -1,6 +1,14 @@
 """Immutable intermediate representation for named imports."""
 
 from dataclasses import dataclass
+from enum import StrEnum
+
+
+class ImportKind(StrEnum):
+    """The PyTung import binding form."""
+
+    MODULE = "module"
+    NAMED = "named"
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,3 +31,5 @@ class ImportStatement:
     end_line: int
     column: int
     trailing_comment: str | None = None
+    kind: ImportKind = ImportKind.NAMED
+    module_alias: str | None = None

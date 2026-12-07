@@ -87,11 +87,16 @@ class ModuleResolver:
         if not file_candidate.is_file() and not (candidate / "__init__.py").is_file():
             raise ResolutionError(f"module {source!r} does not exist under {chosen_root}")
         module_root = self.config.source_path.resolve()
+        module_path = candidate if candidate.is_dir() else file_candidate
         try:
-            module_path = candidate if candidate.is_dir() else file_candidate
             relative_module = module_path.relative_to(module_root)
         except ValueError:
-            module_root = chosen_root
+            package_directory = module_path if module_path.is_dir() else module_path.parent
+            while (package_directory / "__init__.py").is_file():
+                module_root = package_directory.parent
+                package_directory = package_directory.parent
+            if module_root == self.config.source_path.resolve():
+                module_root = chosen_root
             relative_module = module_path.relative_to(module_root)
         module_parts = list(
             relative_module.with_suffix("").parts

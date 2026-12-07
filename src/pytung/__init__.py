@@ -1,4 +1,4 @@
-"""PyTung: JavaScript-inspired named imports for ordinary Python files."""
+"""PyTung: universal JavaScript-inspired imports for Python source files."""
 
 from pytung.compiler.transformer import CompileResult, SourceMap, compile_source, transform_file
 from pytung.config.schema import PyTungConfig
@@ -7,7 +7,11 @@ from pytung.exceptions import (
     ConfigError,
     Diagnostic,
     ParseError,
+    PyTungAttributeError,
     PyTungError,
+    PyTungExecutionError,
+    PyTungImportError,
+    PyTungSyntaxError,
     ResolutionError,
 )
 
@@ -19,8 +23,12 @@ __all__ = [
     "ConfigError",
     "Diagnostic",
     "ParseError",
+    "PyTungAttributeError",
     "PyTungConfig",
     "PyTungError",
+    "PyTungExecutionError",
+    "PyTungImportError",
+    "PyTungSyntaxError",
     "ResolutionError",
     "SourceMap",
     "__version__",

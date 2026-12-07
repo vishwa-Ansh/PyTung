@@ -2,46 +2,52 @@
 
 ## `pytung` is not recognized
 
-Install PyTung into the same Python environment you are using, then check
-`python -m pytung --version`. If that works but `pytung --version` does not,
-add that environment's scripts directory to `PATH` or activate the environment.
+Install PyTung into the Python environment you are using, then try
+`python -m pytung --version`. If that works but the `pytung` command does not,
+activate the environment or add its scripts directory to `PATH`.
 
 ## No config file is found
 
 Run `pytung config` from the project directory. `run`, `check`, and `compile`
-start discovery at the target file's directory and walk upward. `config` starts
-at the current working directory. The filename must be exactly
+start discovery in the target source file's directory and walk upward.
+`config` starts from the current working directory. The exact filename is
 `pytung.toml`.
 
-## No configured alias matches
+## A local alias does not resolve
 
-Use the default source-root alias, such as `@/training/train`, or add a prefix
-to `[aliases]` in `pytung.toml`. A slash-prefixed path requires an explicit
-`"/"` entry. Alias prefixes are matched as complete prefixes; the longest
-matching one wins.
+Use `@/path/to/module` or define an alias in `[aliases]`. Slash-prefixed paths
+require an explicit `"/"` alias. Alias prefixes use longest-prefix matching.
+Check that the module exists under the alias root and that resolved paths do
+not escape it.
 
-## Module does not exist or path is outside the root
+## A dotted module cannot be imported
 
-Check the path relative to the selected alias root and confirm that the file
-ends in `.py` or the directory is a package with `__init__.py`. Paths containing
-`..` or resolving outside an alias root are rejected. Absolute paths must also
-be inside a configured alias root.
+Dotted names such as `torch.nn` are loaded at runtime by the current Python
+interpreter. Activate the environment where the package is installed, or add
+your local package to the interpreter's import path. `pytung check` deliberately
+does not import packages, so an unavailable dotted module is reported when the
+program runs instead.
 
 ## An imported name is missing
 
-`pytung check` resolves the module but does not import it or inspect its names.
-Run the program to let Python verify the export. Make sure the requested value
-is defined at module scope in the target module or package.
+Confirm that the target module exposes that attribute. PyTung raises
+`PyTungAttributeError` with the source file, line, module, and missing name. Its
+`__cause__` retains the original Python `AttributeError`.
+
+## A module import fails
+
+PyTung raises `PyTungImportError` with the source file, line, and requested
+module. The original `ImportError` or `ModuleNotFoundError` is available as
+`__cause__` and is also displayed by the CLI.
 
 ## Python reports a syntax error
 
-Inspect the transformed source with `pytung compile main.py`. PyTung validates
-the transformed result by default. Custom imports must start at module scope;
-they cannot appear inside a function or class. All other code must be valid
-Python after the custom import is transformed.
+Run `pytung compile main.py` to inspect transformed source. PyTung validates the
+transformed result by default. Custom statements must follow one of the
+documented forms; all surrounding source must still be valid Python.
 
 ## Tracebacks point to unexpected lines
 
-`compiler.preserve_lines` defaults to true, which pads replaced multiline
-statements to preserve later line numbers. If you disable it, use the result's
-source map or keep line preservation enabled while debugging.
+`compiler.preserve_lines` defaults to true and pads replaced multiline
+statements. If you disable it, use `CompileResult.source_map` to map generated
+line numbers back to the original source.

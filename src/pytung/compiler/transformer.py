@@ -3,12 +3,19 @@
 from __future__ import annotations
 
 import ast
+import keyword
 from dataclasses import dataclass
 from pathlib import Path
 
 from pytung.config.schema import PyTungConfig
-from pytung.exceptions import CompilationError, Diagnostic, ParseError, ResolutionError
-from pytung.parser import ImportStatement, parse_imports
+from pytung.exceptions import (
+    CompilationError,
+    Diagnostic,
+    ParseError,
+    PyTungSyntaxError,
+    ResolutionError,
+)
+from pytung.parser import ImportKind, ImportStatement, parse_imports
 from pytung.resolver import ModuleResolver
 
 
@@ -35,12 +42,68 @@ class CompileResult:
     imports: tuple[ImportStatement, ...]
 
 
-def _generated(statement: ImportStatement, module: str) -> str:
-    names = ", ".join(
-        name.name + (f" as {name.alias}" if name.alias else "") for name in statement.names
+def _module_name(source: str, resolver: ModuleResolver) -> str:
+    """Map path-style sources through aliases; pass importable dotted names through."""
+    path_source = (
+        source.startswith(("@", "/", "./", "../"))
+        or "/" in source
+        or "\\" in source
+        or source.endswith(".py")
+        or Path(source).is_absolute()
     )
+    if path_source:
+        return resolver.resolve(source)
+    if source.startswith("."):
+        raise ResolutionError(
+            "relative dotted module names are not supported; use a configured path alias"
+        )
+    if any(not part.isidentifier() or keyword.iskeyword(part) for part in source.split(".")):
+        raise ResolutionError(f"{source!r} is not a valid dotted Python module name")
+    return source
+
+
+def _unique_name(source: str, used: set[str], stem: str) -> str:
+    candidate = stem
+    suffix = 0
+    while candidate in used or candidate in source:
+        suffix += 1
+        candidate = f"{stem}_{suffix}"
+    used.add(candidate)
+    return candidate
+
+
+def _generated(
+    statement: ImportStatement,
+    module: str,
+    filename: str,
+    source: str,
+    used_names: set[str],
+) -> str:
+    helper = _unique_name(source, used_names, "_pytung_importer")
+    prefix = f"from pytung.runtime import importer as {helper}; "
+    if statement.kind == ImportKind.MODULE:
+        assert statement.module_alias is not None
+        operation = (
+            f"{statement.module_alias} = {helper}.import_module({module!r}, "
+            f"filename={filename!r}, line={statement.start_line}); del {helper}"
+        )
+    else:
+        module_temp = _unique_name(source, used_names, "_pytung_module")
+        pieces = [
+            (
+                f"{module_temp} = {helper}.import_module({module!r}, "
+                f"filename={filename!r}, line={statement.start_line})"
+            )
+        ]
+        pieces.extend(
+            f"{name.local_name} = {helper}.import_attribute({module_temp}, {module!r}, "
+            f"{name.name!r}, filename={filename!r}, line={statement.start_line})"
+            for name in statement.names
+        )
+        pieces.extend((f"del {module_temp}", f"del {helper}"))
+        operation = "; ".join(pieces)
     comment = f"  {statement.trailing_comment}" if statement.trailing_comment else ""
-    return f"from {module} import {names}{comment}"
+    return prefix + operation + comment
 
 
 def _origin_lines(text: str, start_line: int) -> list[int]:
@@ -56,7 +119,7 @@ def compile_source(
     config: PyTungConfig | None = None,
     validate_python: bool | None = None,
 ) -> CompileResult:
-    """Transform custom imports in ``source`` into regular Python import statements.
+    """Transform PyTung imports in ``source`` into executable Python source.
 
     The resolver uses ``config`` or defaults to the current directory as the
     project root. The input string is never modified.
@@ -66,13 +129,14 @@ def compile_source(
         imports = parse_imports(source, filename)
     except ParseError as exc:
         diagnostic = exc.diagnostic or Diagnostic(str(exc), filename, 1, 1, "PARSE")
-        raise CompilationError([diagnostic]) from exc
+        raise PyTungSyntaxError([diagnostic]) from exc
     resolver = ModuleResolver(effective)
     replacements: list[tuple[int, int, str]] = []
     diagnostics: list[Diagnostic] = []
+    used_names: set[str] = set()
     for statement in imports:
         try:
-            module = resolver.resolve(statement.source)
+            module = _module_name(statement.source, resolver)
         except ResolutionError as exc:
             diagnostics.append(
                 Diagnostic(
@@ -80,7 +144,7 @@ def compile_source(
                 )
             )
             continue
-        generated = _generated(statement, module)
+        generated = _generated(statement, module, filename, source, used_names)
         if effective.preserve_lines:
             # The replacement consumes the original terminating newline too.
             generated += "\n" * max(1, statement.end_line - statement.start_line + 1)
@@ -112,7 +176,7 @@ def compile_source(
             ast.parse(transformed, filename=filename)
         except SyntaxError as exc:
             diagnostic = Diagnostic(exc.msg, filename, exc.lineno or 1, exc.offset or 1, "PYTHON")
-            raise CompilationError([diagnostic]) from exc
+            raise PyTungSyntaxError([diagnostic]) from exc
     source_map = SourceMap(tuple(line_origins))
     return CompileResult(transformed, (), source_map, filename, imports)
 

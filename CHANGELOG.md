@@ -2,8 +2,10 @@
 
 ## 0.1.0 - Unreleased
 
-- Initial implementation of named imports, token based parsing, alias resolution,
-  in-memory execution, and the `init`, `run`, `compile`, `check`, and `config` commands.
+- Added universal module imports and named imports using Python's native import
+  machinery, with source-aware module and attribute errors.
+- Added token-based parsing, local path aliases, in-memory execution, and the
+  `init`, `run`, `compile`, `check`, and `config` commands.
 - Added TOML configuration, source diagnostics, project examples, tests, CI, and
   packaging metadata. This version is an alpha and has not yet been verified on
   every operating system or supported Python version.

@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from pytung import CompilationError, PyTungConfig, compile_source
-from pytung.parser import parse_imports
+from pytung import CompilationError, PyTungConfig, PyTungSyntaxError, compile_source
+from pytung.parser import ImportKind, parse_imports
 
 
 def project(tmp_path: Path) -> PyTungConfig:
@@ -16,7 +16,9 @@ def project(tmp_path: Path) -> PyTungConfig:
 def test_named_alias_and_multiline(tmp_path: Path) -> None:
     source = "import {\n Trainer as T,\n CNN\n} from @/training\nvalue = 4\n"
     result = compile_source(source, config=project(tmp_path))
-    assert result.code == "from training import Trainer as T, CNN\n\n\n\nvalue = 4\n"
+    assert "import_attribute" in result.code
+    assert "'Trainer'" in result.code and "'CNN'" in result.code
+    assert result.code.endswith("\n\n\n\nvalue = 4\n")
     assert result.source_map.original_line(5) == 5
 
 
@@ -34,14 +36,18 @@ def test_trailing_comment_is_preserved(tmp_path: Path) -> None:
     code = compile_source(
         "import {Trainer} from @/training # keep\n", config=project(tmp_path)
     ).code
-    assert code == "from training import Trainer  # keep\n"
+    assert "# keep" in code
+    assert code.endswith("\n")
 
 
 def test_disabled_line_preservation_keeps_valid_code_and_source_map(tmp_path: Path) -> None:
     config = replace(project(tmp_path), preserve_lines=False)
     source = "before = 1\nimport {\n Trainer\n} from @/training\nafter = 2\n"
     result = compile_source(source, config=config)
-    assert result.code == "before = 1\nfrom training import Trainer\nafter = 2\n"
+    lines = result.code.splitlines()
+    assert lines[0] == "before = 1"
+    assert "import_attribute" in lines[1]
+    assert lines[2] == "after = 2"
     assert result.source_map.generated_to_original == (1, 2, 5)
 
 
@@ -66,8 +72,29 @@ def test_parser_exposes_immutable_import_ir() -> None:
     assert imports[0].names[0].local_name == "T"
 
 
+def test_parser_supports_module_forms_and_preserves_standard_imports() -> None:
+    source = (
+        'import numpy from "numpy"\n'
+        "import dataframe as df from 'pandas'\n"
+        "import os\nfrom pathlib import Path\n"
+    )
+    imports = parse_imports(source)
+    assert len(imports) == 2
+    assert imports[0].kind == ImportKind.MODULE
+    assert imports[0].module_alias == "numpy"
+    assert imports[0].source == "numpy"
+    assert imports[1].module_alias == "df"
+    assert imports[1].source == "pandas"
+
+
+def test_multiline_named_import_comments_and_trailing_comma() -> None:
+    imports = parse_imports('import {\n  Path, # comment\n  PurePath as PP,\n} from "pathlib"\n')
+    assert [item.local_name for item in imports[0].names] == ["Path", "PP"]
+    assert imports[0].source == "pathlib"
+
+
 def test_invalid_python_is_rejected(tmp_path: Path) -> None:
-    with pytest.raises(CompilationError, match="invalid syntax"):
+    with pytest.raises(PyTungSyntaxError, match="invalid syntax"):
         compile_source("def broken(:\n pass\n", config=project(tmp_path))
 
 

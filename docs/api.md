@@ -18,10 +18,12 @@ compile_source(
 ) -> CompileResult
 ```
 
-Transforms source text without writing files or executing the result. When
-`config` is omitted, the current working directory is the project root. The
-optional `validate_python` argument overrides the corresponding config setting
-for this call.
+Transforms source text without writing files or importing requested modules.
+When `config` is omitted, the current working directory is the project root.
+The optional `validate_python` argument overrides the corresponding config
+setting for this call. Dotted module names are left for Python to resolve when
+the transformed program runs; path aliases are validated against the
+configured filesystem roots.
 
 ```python
 from pathlib import Path
@@ -84,10 +86,13 @@ Both functions return an immutable `CompileResult` containing:
 - `filename`: the source filename used for diagnostics and compilation.
 - `imports`: parsed immutable import records.
 
-Parsing, alias resolution, and transformed Python syntax errors raise
-`CompilationError`. Its `diagnostics` property contains source filename, line,
-column, code, and message. Configuration loading raises `ConfigError` for an
-invalid config. File operations can raise `OSError`/`UnicodeDecodeError`.
+Malformed imports or invalid transformed Python raise `PyTungSyntaxError`, a
+`CompilationError` subclass. Its `diagnostics` property contains source
+filename, line, column, code, and message. At runtime, unavailable modules raise
+`PyTungImportError`; missing module attributes raise `PyTungAttributeError`.
+Both include source context and chain the original Python exception. Config
+loading raises `ConfigError` for invalid settings. File operations can raise
+`OSError` or `UnicodeDecodeError`.
 
 `pytung run` is a CLI feature; execution is not part of `compile_source` or
 `transform_file`. See the [CLI reference](cli.md).

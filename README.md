@@ -1,16 +1,19 @@
 # PyTung
 
-PyTung lets you write JavaScript-style named imports in regular Python `.py`
-files. It transforms those imports in memory, then runs the transformed source
-with Python. Your source files stay unchanged.
+PyTung lets you import Python modules and their exported objects using
+JavaScript-inspired syntax in regular `.py` files. It uses Python's native
+import machinery, so modules, classes, and functions remain the real cached
+Python objects. PyTung transforms source in memory; your files stay unchanged.
 
 ```python
+import json from "json"
 import { Trainer, CNN as ConvNet } from "@/training/train"
 
 trainer = Trainer()
 model = ConvNet()
 trainer.train()
 model.forward()
+print(json.dumps({"status": "complete"}))
 ```
 
 Use `pytung run main.py` to execute the file. Python 3.11 or newer is required;
@@ -35,10 +38,11 @@ my-project/
 ├── main.py
 └── src/
     └── training/
+        ├── __init__.py
         └── train.py
 ```
 
-With the default `source_root = "src"`, add this to `main.py`:
+With the default `source_root = "src"`, write this in `main.py`:
 
 ```python
 import { Trainer } from "@/training/train"
@@ -53,8 +57,8 @@ Define `Trainer` in `src/training/train.py`, then run:
 pytung run main.py
 ```
 
-The full guide is in [Getting started](docs/getting-started.md). A runnable
-example is in [examples/basic_project](examples/basic_project).
+The [Getting started guide](docs/getting-started.md) walks through the project.
+The [basic example](examples/basic_project) is runnable as-is.
 
 ## Commands
 
@@ -64,7 +68,7 @@ example is in [examples/basic_project](examples/basic_project).
 | `pytung run main.py` | Transform and execute a Python file. |
 | `pytung compile main.py` | Print the transformed Python source. |
 | `pytung compile main.py -o build/main.py` | Write transformed code to an output file. |
-| `pytung check main.py` | Validate imports and transformed syntax without running the program. |
+| `pytung check main.py` | Validate PyTung syntax and local path configuration without running the program. |
 | `pytung config` | Show the effective configuration for the current directory. |
 | `pytung --help` | Show command help. |
 | `pytung --version` | Show the installed version. |
@@ -72,31 +76,38 @@ example is in [examples/basic_project](examples/basic_project).
 See the [CLI reference](docs/cli.md) for arguments, config discovery, and exit
 codes.
 
-## Import syntax
+## Universal import syntax
+
+Import a complete module and choose the Python variable it is bound to:
 
 ```python
-import { Trainer, CNN, ResNet } from "@/training/train"
-import { Trainer as ModelTrainer, CNN as ConvNet } from "@/training/train"
-import {
-    Trainer,
-    CNN as ImageModel,
-} from "@/training/train"
+import numpy from "numpy"
+import numpy as np from "numpy"
+import nn from "torch.nn"
 ```
 
-PyTung converts these statements to ordinary Python imports, for example:
+Import selected objects from any importable module:
 
 ```python
-from training.train import Trainer, CNN as ConvNet
+import { Path, PurePath as Pure } from "pathlib"
+import { BaseModel, Field as field } from "pydantic"
+import { Tensor, nn } from "torch"
 ```
 
-Only module-level named imports are supported. PyTung leaves regular Python
-imports, strings, comments, f-strings, and other Python syntax alone. See
-[Import syntax](docs/syntax.md) for the supported grammar and limitations.
+You can also use project path aliases for your own source files:
+
+```python
+import { Trainer, CNN as ConvNet } from "@/training/train"
+```
+
+The module path may name a standard-library module, installed package, or local
+Python module available to the current interpreter. See
+[Import syntax](docs/syntax.md) for details and limitations.
 
 ## Configuration
 
-`pytung init` creates a starter configuration. You can add aliases as your
-project grows:
+`pytung init` creates a starter configuration. Add aliases as your project
+grows:
 
 ```toml
 [project]
@@ -118,7 +129,7 @@ cache = true
 
 `@/` points to `source_root` by default. Additional aliases match the longest
 configured prefix. Paths are relative to `pytung.toml`; an absolute alias root
-can also be configured. The `cache` option is reserved and currently has no
+can also be configured. `runtime.cache` is reserved and currently has no
 effect. See [Configuration](docs/configuration.md).
 
 ## Python API
@@ -137,12 +148,12 @@ source maps, and exceptions.
 ## Important behavior
 
 - Use `pytung run`, `pytung check`, or `pytung compile` for files containing
-  PyTung syntax. `python main.py` cannot parse the custom import statement.
-- Imports resolve to Python modules or packages under configured alias roots.
-  A directory imported as a package must contain `__init__.py`; module files
-  can also live in namespace package directories. Missing exported names are
-  reported by Python when the program runs; `check` does not execute or inspect
-  imported modules.
+  PyTung syntax. The standard `python main.py` command cannot parse that syntax.
+- Dotted module names use the current interpreter's import system. Path aliases
+  are resolved under configured roots.
+- `check` validates syntax and configured local paths without importing
+  dependencies. Missing modules or exported names are reported when the code
+  runs, with source location and the original Python exception as the cause.
 - Alias paths cannot escape their configured roots. Symlink escapes are checked
   after path resolution.
 - `run` executes local code with normal Python privileges. PyTung is not a

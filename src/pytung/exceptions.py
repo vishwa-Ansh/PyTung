@@ -45,3 +45,36 @@ class CompilationError(PyTungError):
     def __init__(self, diagnostics: list[Diagnostic]) -> None:
         self.diagnostics = tuple(diagnostics)
         super().__init__("\n".join(map(str, diagnostics)))
+
+
+class PyTungSyntaxError(CompilationError):
+    """A syntax error in a PyTung import or transformed Python source."""
+
+
+class PyTungImportError(PyTungError):
+    """A native import failed while resolving a PyTung import statement."""
+
+    def __init__(self, module: str, filename: str, line: int, detail: str) -> None:
+        self.module = module
+        self.filename = filename
+        self.line = line
+        super().__init__(f"{filename}:{line}: cannot import module {module!r}: {detail}")
+
+
+class PyTungAttributeError(PyTungError):
+    """A requested module attribute does not exist."""
+
+    def __init__(self, module: str, attribute: str, filename: str, line: int) -> None:
+        self.module = module
+        self.attribute = attribute
+        self.filename = filename
+        self.line = line
+        super().__init__(f"{filename}:{line}: module {module!r} has no attribute {attribute!r}")
+
+
+class PyTungExecutionError(PyTungError):
+    """PyTung could not prepare transformed source for execution."""
+
+    def __init__(self, filename: str, detail: str) -> None:
+        self.filename = filename
+        super().__init__(f"{filename}: could not prepare program for execution: {detail}")

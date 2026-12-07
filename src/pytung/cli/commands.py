@@ -10,13 +10,18 @@ from pathlib import Path
 from pytung import __version__
 from pytung.compiler.transformer import transform_file
 from pytung.config.loader import load_config
-from pytung.exceptions import CompilationError, PyTungError
+from pytung.exceptions import (
+    CompilationError,
+    PyTungAttributeError,
+    PyTungError,
+    PyTungImportError,
+)
 from pytung.runtime.executor import run_file
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="pytung", description="Run Python with named import aliases."
+        prog="pytung", description="Run Python files with universal import syntax."
     )
     parser.add_argument("--version", action="version", version=f"pytung {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -81,6 +86,11 @@ def main(argv: list[str] | None = None) -> int:
     except CompilationError as exc:
         for diagnostic in exc.diagnostics:
             print(diagnostic, file=sys.stderr)
+        return 1
+    except (PyTungImportError, PyTungAttributeError) as exc:
+        print(f"pytung: {exc}", file=sys.stderr)
+        if exc.__cause__ is not None:
+            print(f"  caused by {type(exc.__cause__).__name__}: {exc.__cause__}", file=sys.stderr)
         return 1
     except PyTungError as exc:
         print(f"pytung: {exc}", file=sys.stderr)

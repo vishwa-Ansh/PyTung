@@ -1,84 +1,106 @@
-# Import syntax
+# Universal import syntax
 
-PyTung adds one import form to Python source files:
+PyTung supports three import forms in regular Python source files. Module paths
+are strings interpreted at runtime using the current Python interpreter.
 
-```text
-import { name [, name [as local_name]] [, ...] } from module_path
-```
-
-For example:
+## Import a module
 
 ```python
-import { Trainer, CNN as ConvNet } from "@/training/train"
+import numpy from "numpy"
+import np as numpy_alias from "numpy"
+import nn from "torch.nn"
 ```
 
-PyTung transforms it into:
+The first identifier is the variable that receives the imported module. The
+optional `as` identifier changes that local binding. The path can be any module
+path accepted by Python's import system, including standard-library modules,
+installed packages, and local packages available on `sys.path`.
+
+For example, `import np from "numpy"` binds the actual `numpy` module object to
+`np`; it does not make a wrapper or copy.
+
+## Import named objects
 
 ```python
-from training.train import Trainer, CNN as ConvNet
+import { Path, PurePath } from "pathlib"
+import { BaseModel, Field as field } from "pydantic"
+import { Tensor as TorchTensor, nn } from "torch"
 ```
 
-## Names and aliases
+PyTung imports the module, looks up each requested attribute, and binds the
+actual object into the current Python scope. Classes and functions retain their
+identity, methods, and call signatures. An alias changes only the local name.
 
-- Each imported name must be a valid, non-keyword Python identifier.
-- `as local_name` gives the imported object a different local name.
-- Two imports in the same statement cannot bind the same local name.
-- A trailing comma is allowed.
-- Names refer to module-level values. A class method is not an independent
-  module export; import the class and call its method on an instance.
-
-## Multiline form
-
-Whitespace and comments are allowed between names inside the braces:
+The braces may span lines and include comments, arbitrary whitespace, and a
+trailing comma:
 
 ```python
 import {
-    Trainer,  # the trainer class
-    CNN as ConvNet,
-} from "@/training/train"
+    BaseModel,
+    Field as field,  # field metadata helper
+    ConfigDict,
+} from "pydantic"
 ```
 
-The statement must be at module scope (start at column zero). Ordinary Python
-imports remain unchanged:
+## Import local project modules
 
-```python
-import json
-from pathlib import Path
-```
-
-Text that looks like an import inside comments, strings, docstrings, and
-f-strings is ignored by the scanner.
-
-## Module paths
-
-The path after `from` can be quoted or bare. Prefer quoted paths for readability:
+Use path aliases when you want paths relative to the project rather than
+importable dotted module names:
 
 ```python
 import { Trainer } from "@/training/train"
-import { Trainer } from @/training/train
+import train_module from "@/training/train"
 ```
 
-Supported path forms include:
+`@/` maps to `project.source_root`. Other aliases, such as `@models`, can be
+configured in `pytung.toml`. Project-relative paths and absolute paths are also
+accepted when they resolve inside a configured alias root. See
+[Configuration](configuration.md).
 
-- `@/training/train`: path relative to the `@` alias, which defaults to
-  `project.source_root`.
-- `@training/train`: path relative to a configured `@training` alias.
-- `src/training/train.py`: project-relative path, when it falls under a
-  configured alias root.
-- An absolute path inside a configured alias root.
+## Standard Python remains available
 
-Use forward slashes in source syntax on every platform. PyTung normalizes
-Windows path separators during resolution. Resolved paths must stay inside a
-configured alias root.
+PyTung only transforms its custom forms. Ordinary Python imports remain valid
+and unchanged:
 
-## Unsupported forms
+```python
+import os
+import sys
+from pathlib import Path
+from collections import deque
+```
 
-PyTung 0.1.0 supports module-level named imports only. Default imports,
-namespace imports, wildcard imports, dynamic imports, method-level imports,
-relative-dot Python import syntax, and custom imports inside functions or
-classes are not supported. Python's regular import syntax remains available
-for these use cases.
+Import-like text inside comments, normal strings, docstrings, and f-strings is
+not treated as PyTung syntax. Custom imports can appear in a function or other
+Python scope; their bindings follow that scope's normal Python behavior.
 
-After transformation, PyTung validates the result with `ast.parse` by default.
-`pytung check` resolves the module path but does not verify that each requested
-name exists. Python reports a missing exported name when the program runs.
+## Module path spelling
+
+Use dotted import names for installed modules, for example `"torch.nn"` or
+`"sklearn.model_selection"`. Use slash-separated paths for configured project
+aliases, for example `"@/models/cnn"`. Single- and double-quoted paths are
+supported. Bare paths are supported for compatibility with the original local
+import syntax, though quoted paths are easier to read.
+
+## Errors and validation
+
+`pytung check file.py` parses and transforms the source without importing the
+requested modules. This keeps checks lightweight and avoids importing packages
+or running their initialization code. At runtime, PyTung raises
+`PyTungImportError` for a module that cannot be imported and
+`PyTungAttributeError` for a requested name that the module does not expose.
+Both include the source filename and line, and chain the original Python error
+as `__cause__`.
+
+PyTung validates transformed Python syntax by default. Malformed custom
+statements raise `PyTungSyntaxError`, which carries source-located diagnostics.
+
+## Limitations
+
+- Module names must be absolute dotted names. For local relative imports, use a
+  configured path alias.
+- An imported name must be a module attribute. Methods should be imported via
+  their containing class or object, then called normally.
+- Import statements run at their position in the program. Import side effects
+  and failures therefore occur when that line executes.
+- `python file.py` cannot parse custom syntax directly. Use `pytung run`, or
+  generate valid Python with `pytung compile`.

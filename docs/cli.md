@@ -1,63 +1,70 @@
 # Command-line reference
 
-The command is `pytung`. Run `pytung --help` for a short summary or
+The command is `pytung`. Use `pytung --help` for a summary or
 `pytung <command> --help` for command-specific arguments.
 
 ## `pytung init`
 
 Creates `pytung.toml` in the current directory with `source_root = "src"` and
-the default `@` alias. It does not overwrite an existing file; that case exits
-with status 2.
+the default `@` alias. It never overwrites an existing file; if one exists, the
+command prints an error and exits with status 2.
 
 ## `pytung run FILE [ARGS ...]`
 
-Transforms `FILE` in memory and executes it as `__main__` using the file path
-and arguments in `__file__` and `sys.argv`. The original file is not modified.
+Reads `FILE`, transforms PyTung imports in memory, and executes the transformed
+program as `__main__`. The source file is not changed. The script path and
+arguments are available through `__file__` and `sys.argv`.
 
 ```console
 pytung run main.py input.json --verbose
 ```
 
-The script's exit status is propagated. Ctrl+C returns status 130. Code executed
-by the script has normal Python permissions; this command is not a sandbox.
+The program's `SystemExit` status propagates. Ctrl+C returns status 130. Other
+exceptions retain their normal Python behavior and traceback. Code runs with
+the current user's Python permissions; this command is not a sandbox.
 
 ## `pytung compile FILE [-o OUTPUT]`
 
-Transforms imports and validates the resulting Python without executing it.
-Without `-o`, the generated source is written to standard output:
+Transforms imports and validates generated Python without executing the
+program. The result contains calls to PyTung's runtime adapter, which uses
+Python's `importlib` and `getattr` when the generated code runs.
+
+Without `-o`, the transformed source is printed to standard output:
 
 ```console
 pytung compile main.py
 ```
 
-With `-o`, the output file is created (including missing parent directories):
+With `-o`, it writes to the requested path and creates missing parent
+directories:
 
 ```console
 pytung compile main.py -o build/main.py
 ```
 
-The input file is never overwritten by `compile`.
+The input file is never overwritten.
 
 ## `pytung check FILE`
 
-Checks custom import syntax, module path resolution, and transformed Python
-syntax. It prints `FILE: OK` on success. It does not execute the file or inspect
-whether the imported module actually defines every requested name.
+Checks PyTung import syntax, configured local paths, and transformed Python
+syntax. It prints `FILE: OK` on success. It does not import modules, execute
+code, or confirm that a module exports a requested name. This allows checks to
+run without importing third-party packages or triggering their initialization
+side effects.
 
 ## `pytung config`
 
-Prints the effective configuration as JSON. Discovery starts from the current
-working directory, not from an arbitrary source file.
+Prints effective configuration as JSON. Discovery starts from the current
+working directory, not from a source file.
 
 ## General options and exit status
 
 - `pytung --help`: list commands and options.
 - `pytung --version`: print the installed version.
-- `pytung` returns status 1 for a PyTung parse, resolution, configuration, or
-  transformed-syntax error.
-- `pytung init` returns status 2 when `pytung.toml` already exists.
+- PyTung syntax, configuration, or path errors return status 1.
+- `pytung init` returns status 2 if the config already exists.
 - Argument parsing errors use argparse's status 2.
-- `run` propagates `SystemExit` from the executed program.
+- `run` propagates the executed program's `SystemExit`.
 
-Commands that accept a source file discover `pytung.toml` from that file's
-directory upward. See [Configuration](configuration.md) for path rules.
+Commands that accept a source file discover `pytung.toml` starting at that
+file's directory and walking upward. See [Configuration](configuration.md).

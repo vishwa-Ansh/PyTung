@@ -2,48 +2,46 @@
 
 ### Do I need a new file extension?
 
-No. Keep `.py` files. Use `pytung run`, `pytung check`, or `pytung compile` on
-files that contain PyTung import syntax. The standard `python main.py` command
-cannot parse that syntax before PyTung transforms it.
+No. Keep ordinary `.py` files. Use `pytung run`, `pytung check`, or
+`pytung compile` for files containing PyTung syntax. `python main.py` cannot
+parse custom statements before PyTung transforms them.
+
+### Can I import any installed package?
+
+Yes. Dotted module names use the active Python interpreter's native import
+system. PyTung has no package registry or hardcoded package list. A package
+must be installed in the environment running `pytung` or otherwise be
+importable from that interpreter.
+
+### Are imported objects copied or wrapped?
+
+No. Module imports return the real module object from Python's import system.
+Named imports bind the real module attribute. Python's normal `sys.modules`
+cache and import hooks are respected.
 
 ### Does PyTung modify my source file?
 
-No. `run`, `check`, and `compile` read the input without changing it. `compile
--o output.py` writes generated code to the separate output path you provide.
+No. `run`, `check`, and `compile` read the input without changing it.
+`pytung compile -o output.py` writes generated code to a separate path.
 
 ### Do normal Python imports still work?
 
-Yes. PyTung transforms only the custom named import statement. Standard Python
-imports, strings, comments, f-strings, and other language syntax remain Python.
+Yes. PyTung transforms only its own syntax. Regular imports, strings, comments,
+f-strings, and other Python constructs remain Python.
 
-### Can I import a class method directly?
+### Does `check` import all requested libraries?
 
-No. Import the class, create an instance, and call the method:
-
-```python
-import { Trainer } from "@/training/train"
-
-trainer = Trainer()
-trainer.train()
-```
-
-### Does `check` run my program?
-
-No. It resolves the requested modules and validates the transformed syntax. It
-does not execute code or verify the names exported by an imported module.
+No. It validates custom syntax and local alias paths without importing
+dependencies. Imports and attribute checks run only when the statement is
+executed by Python.
 
 ### Is PyTung a sandbox?
 
-No. `pytung run` executes the project with the current user's normal Python
+No. `pytung run` executes local code with the current user's normal Python
 permissions. Only run code you trust.
 
-### Does Pyright or mypy understand the new syntax?
+### Does Pyright or mypy understand the syntax?
 
-Not directly. Editor integrations, type checker plugins, and language-server
-features are not implemented. `pytung compile` can produce standard Python for
-inspection or a separate build step.
-
-### Is the `cache` setting active?
-
-No. The setting is reserved for future use; version 0.1.0 does not cache source
-transformations.
+Not directly. Type checker plugins, editor integrations, and language-server
+features are not implemented. `pytung compile` emits valid Python for a
+separate analysis or build step.
