@@ -1,0 +1,14 @@
+[project]
+name = "basic-project"
+source_root = "src"
+
+[aliases]
+"@" = "src"
+"@training" = "src/training"
+
+[compiler]
+preserve_lines = true
+validate_python = true
+
+[runtime]
+cache = true
