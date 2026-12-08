@@ -46,6 +46,15 @@ Run `pytung compile main.py` to inspect transformed source. PyTung validates the
 transformed result by default. Custom statements must follow one of the
 documented forms; all surrounding source must still be valid Python.
 
+## VS Code shows a red underline on a PyTung import
+
+Pylance only accepts Python syntax, while PyTung transforms its custom imports
+when the program runs. Install the optional extension in
+[`vscode-pytung`](../vscode-pytung/README.md). It detects custom imports in
+`.py` tabs and switches those tabs to PyTung language mode. Run them with
+`pytung run file.py`. The extension provides import completions; Pylance type
+checking is not available in PyTung language mode.
+
 ## Tracebacks point to unexpected lines
 
 `compiler.preserve_lines` defaults to true and pads replaced multiline

@@ -1,0 +1,38 @@
+{
+  "name": "pytung-universal-import-syntax",
+  "displayName": "PyTung Universal Import IntelliSense",
+  "description": "Syntax support and Python package completions for PyTung files.",
+  "version": "0.1.2",
+  "publisher": "pytung",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Programming Languages"],
+  "main": "./extension.js",
+  "activationEvents": ["onLanguage:pytung", "onLanguage:python"],
+  "contributes": {
+    "languages": [{
+      "id": "pytung",
+      "aliases": ["PyTung", "pytung"],
+      "extensions": [".pyt"],
+      "icon": {
+        "light": "./icons/pytung.svg",
+        "dark": "./icons/pytung.svg"
+      },
+      "configuration": "./language-configuration.json"
+    }],
+    "grammars": [{
+      "language": "pytung",
+      "scopeName": "source.pytung",
+      "path": "./syntaxes/pytung.tmLanguage.json"
+    }],
+    "configuration": {
+      "title": "PyTung",
+      "properties": {
+        "pytung.pythonPath": {
+          "type": "string",
+          "default": "",
+          "description": "Python interpreter to use for PyTung import completions. Leave empty to use the active VS Code Python interpreter."
+        }
+      }
+    }
+  }
+}

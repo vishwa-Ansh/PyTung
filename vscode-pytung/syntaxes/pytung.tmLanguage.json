@@ -1,0 +1,20 @@
+{
+  "scopeName": "source.pytung",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#custom-imports" },
+    { "include": "source.python" }
+  ],
+  "repository": {
+    "comments": { "patterns": [{ "name": "comment.line.number-sign.pytung", "match": "#.*$" }] },
+    "strings": { "patterns": [
+      { "name": "string.quoted.double.pytung", "begin": "\"", "end": "\"", "patterns": [{ "name": "constant.character.escape.pytung", "match": "\\\\." }] },
+      { "name": "string.quoted.single.pytung", "begin": "'", "end": "'", "patterns": [{ "name": "constant.character.escape.pytung", "match": "\\\\." }] }
+    ] },
+    "custom-imports": { "patterns": [
+      { "name": "keyword.control.import.pytung", "match": "\\b(import|from|as)\\b" },
+      { "name": "punctuation.section.braces.pytung", "match": "[{}]" }
+    ] }
+  }
+}

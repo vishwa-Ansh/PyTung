@@ -40,8 +40,11 @@ executed by Python.
 No. `pytung run` executes local code with the current user's normal Python
 permissions. Only run code you trust.
 
-### Does Pyright or mypy understand the syntax?
+### Does Pylance understand the syntax?
 
-Not directly. Type checker plugins, editor integrations, and language-server
-features are not implemented. `pytung compile` emits valid Python for a
-separate analysis or build step.
+Pylance parses `.py` files as Python before PyTung runs, so it reports custom
+imports as syntax errors and cannot provide completions from those imports.
+Use the optional VS Code extension for PyTung import completions. It detects
+custom imports in `.py` tabs and switches those tabs to PyTung language mode.
+The extension does not provide Python type checking; use `pytung compile` to
+generate valid Python for a separate analysis step.

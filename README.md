@@ -158,8 +158,10 @@ source maps, and exceptions.
   after path resolution.
 - `run` executes local code with normal Python privileges. PyTung is not a
   security sandbox.
-- Type checker plugins, editor integrations, syntax highlighting, and language
-  server features are not implemented.
+- Pylance does not parse PyTung's custom import syntax in `.py` files. The
+  optional VS Code extension in [`vscode-pytung`](vscode-pytung/README.md)
+  detects PyTung imports and provides import completions in PyTung language
+  mode.
 
 Read [Troubleshooting](docs/troubleshooting.md) and the [FAQ](docs/faq.md) for
 common questions.
