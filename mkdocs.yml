@@ -1,4 +1,5 @@
 site_name: PyTung
+site_url: https://pytung.vercel.app/
 site_description: Learn PyTung, the JavaScript-inspired import system for Python.
 site_author: PyTung contributors
 
