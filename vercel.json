@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "python3 -m pip install -r docs/requirements.txt",
-  "buildCommand": "python3 -m mkdocs build --strict",
+  "installCommand": "uv sync --extra docs",
+  "buildCommand": "uv run --extra docs mkdocs build --strict",
   "outputDirectory": "site"
 }
