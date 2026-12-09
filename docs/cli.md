@@ -71,10 +71,12 @@ uvicorn main:app --reload
 
 The install command writes one PyTung-owned `.pth` file to that interpreter's
 `site-packages`. On startup, the hook scopes itself to the current project and
-its configured source aliases. Python's normal import system still manages
-module metadata and caching. Restart existing server processes after
-installing the hook. Use `pytung hook status` to inspect it and
-`pytung hook uninstall` to remove it from the environment.
+its configured source aliases. It also adds existing configured source and
+alias directories to `sys.path`, so local modules under `source_root` can be
+resolved by Python's normal importer. Python still manages module metadata and
+caching. Restart existing server processes after installing the hook. Use
+`pytung hook status` to inspect it and `pytung hook uninstall` to remove it
+from the environment.
 
 Run the command using the same Python environment that contains Uvicorn and
 the application dependencies. The startup hook is opt-in; PyTung does not

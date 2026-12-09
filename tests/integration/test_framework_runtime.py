@@ -1,4 +1,5 @@
 import asyncio
+import importlib
 import socket
 import sys
 import threading
@@ -91,3 +92,38 @@ def test_uvicorn_discovers_and_serves_fastapi_app_with_pytung_import(
         server_socket.close()
         uninstall_import_hook()
         sys.modules.pop(module_name, None)
+
+
+def test_startup_hook_resolves_local_imports_from_configured_source_root(
+    tmp_path: Path, monkeypatch
+) -> None:
+    source_root = tmp_path / "src"
+    controller = source_root / "controller"
+    controller.mkdir(parents=True)
+    (tmp_path / "pytung.toml").write_text(
+        '[project]\nname = "test-app"\nsource_root = "src"\n\n'
+        '[aliases]\n"@" = "src"\n',
+        encoding="utf-8",
+    )
+    (controller / "__init__.py").write_text("", encoding="utf-8")
+    (controller / "userController.py").write_text(
+        "async def root_func():\n    return {'status': 'ok'}\n", encoding="utf-8"
+    )
+    module_name = "pytung_source_root_app"
+    (tmp_path / f"{module_name}.py").write_text(
+        'import root_func from "@/controller/userController"\n'
+        "async def read_root():\n    return await root_func.root_func()\n",
+        encoding="utf-8",
+    )
+    monkeypatch.syspath_prepend(str(tmp_path))
+    assert str(source_root.resolve()) not in sys.path
+    sys.modules.pop(module_name, None)
+    install_import_hook(tmp_path)
+    try:
+        assert str(source_root.resolve()) in sys.path
+        module = importlib.import_module(module_name)
+        assert asyncio.run(module.read_root()) == {"status": "ok"}
+    finally:
+        uninstall_import_hook()
+        sys.modules.pop(module_name, None)
+    assert str(source_root.resolve()) not in sys.path

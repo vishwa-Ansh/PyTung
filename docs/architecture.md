@@ -28,7 +28,9 @@ before Python's `PathFinder`. The finder delegates discovery to `PathFinder`
 and wraps only project `.py` files that contain a PyTung import marker. Its
 `SourceFileLoader` transforms those modules before compiling them; ordinary
 modules retain their native loader. Python still creates the module, spec,
-package metadata, and `sys.modules` entry.
+package metadata, and `sys.modules` entry. Existing configured `source_root`
+and alias directories are added to `sys.path`, making project modules
+importable through Python's regular import machinery.
 
 This allows Uvicorn, Gunicorn, Django, and other servers to import a module
 containing PyTung syntax through the normal import API. The hook does not run

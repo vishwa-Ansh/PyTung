@@ -68,6 +68,26 @@ class PyTungFinder(importlib.abc.MetaPathFinder):
     def __init__(self, config: PyTungConfig) -> None:
         self.configs: list[PyTungConfig] = [config]
         self.roots: set[Path] = self._roots_for(config)
+        self._added_sys_paths: set[str] = set()
+        self._add_import_paths(config)
+
+    def _add_import_paths(self, config: PyTungConfig) -> None:
+        """Make configured local import roots visible to Python's normal importer."""
+        candidates = {config.source_path}
+        for target in config.effective_aliases().values():
+            alias_root = Path(target).expanduser()
+            if not alias_root.is_absolute():
+                alias_root = config.project_root / alias_root
+            candidates.add(alias_root)
+
+        additions: list[str] = []
+        for candidate in candidates:
+            resolved = str(candidate.resolve())
+            if Path(resolved).is_dir() and resolved not in sys.path:
+                additions.append(resolved)
+                self._added_sys_paths.add(resolved)
+        if additions:
+            sys.path[:0] = additions
 
     @staticmethod
     def _roots_for(config: PyTungConfig) -> set[Path]:
@@ -83,6 +103,16 @@ class PyTungFinder(importlib.abc.MetaPathFinder):
         if all(existing.project_root != config.project_root for existing in self.configs):
             self.configs.append(config)
             self.roots.update(self._roots_for(config))
+            self._add_import_paths(config)
+
+    def remove_import_paths(self) -> None:
+        """Remove only paths this finder added, preserving pre-existing entries."""
+        for added_path in self._added_sys_paths:
+            try:
+                sys.path.remove(added_path)
+            except ValueError:
+                pass
+        self._added_sys_paths.clear()
 
     def _config_for(self, path: Path) -> PyTungConfig:
         resolved = path.resolve()
@@ -157,6 +187,7 @@ def uninstall_import_hook() -> bool:
         sys.meta_path.remove(finder)
     except ValueError:
         pass
+    finder.remove_import_paths()
     _active_finder = None
     return True
 

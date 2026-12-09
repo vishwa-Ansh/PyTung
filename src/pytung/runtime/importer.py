@@ -20,9 +20,17 @@ def import_module(
     except (ImportError, ValueError) as exc:
         if isinstance(exc, ModuleNotFoundError):
             missing = exc.name or module_name
-            if missing == module_name:
-                explanation = f"Python could not find module {module_name!r} in this environment."
-                hint = "Check the module spelling and install it in the Python environment running PyTung."
+            top_level_name = module_name.split(".", maxsplit=1)[0]
+            if missing in {module_name, top_level_name}:
+                explanation = (
+                    f"Python could not find the top-level module {missing!r} needed to load "
+                    f"{module_name!r}."
+                )
+                hint = (
+                    "If this is a project module, check pytung.toml's source_root/aliases "
+                    "and ensure that directory is on Python's import path; otherwise install "
+                    "the package in the active environment."
+                )
             else:
                 explanation = (
                     f"Loading {module_name!r} requires dependency {missing!r}, "
