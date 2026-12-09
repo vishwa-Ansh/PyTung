@@ -6,6 +6,8 @@ site_author: PyTung contributors
 theme:
   name: material
   language: en
+  logo: assets/python-black-white.png
+  favicon: assets/python-black-white.png
   features:
     - navigation.instant
     - navigation.sections

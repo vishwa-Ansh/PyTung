@@ -22,7 +22,7 @@ file contents and does not require a particular extension.
 ## Install as a VS Code extension
 
 Package this folder as a VSIX with `@vscode/vsce`, then install the resulting
-file with `code --install-extension pytung-universal-import-syntax-0.1.7.vsix`.
+file with `code --install-extension pytung-universal-import-syntax-0.1.8.vsix`.
 
 ## Scope
 
