@@ -39,8 +39,9 @@ for other hosting providers and deployment workflows.
 
 ## Deploy to Vercel
 
-The repository includes `vercel.json` with the MkDocs install command, strict
-build command, and `site/` output directory.
+The repository includes `vercel.json` with the `Other` preset, MkDocs install
+command, strict build command, and `site/` output directory. Vercel represents
+its `Other` preset as `null` in `vercel.json`.
 
 1. Push this repository to GitHub, GitLab, or Bitbucket.
 2. In Vercel, choose **Add New → Project** and import the repository.
