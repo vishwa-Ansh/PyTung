@@ -14,7 +14,8 @@
     ] },
     "custom-imports": { "patterns": [
       { "name": "keyword.control.import.pytung", "match": "\\b(import|from|as)\\b" },
-      { "name": "punctuation.section.braces.pytung", "match": "[{}]" }
+      { "name": "punctuation.section.braces.pytung", "match": "[{}]" },
+      { "name": "punctuation.separator.key-value.pytung", "match": ":(?=\\s*\\{)" }
     ] }
   }
 }

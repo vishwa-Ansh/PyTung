@@ -15,7 +15,7 @@ from pytung.exceptions import (
     PyTungSyntaxError,
     ResolutionError,
 )
-from pytung.parser import ImportKind, ImportStatement, parse_imports
+from pytung.parser import ImportItem, ImportKind, ImportStatement, parse_imports
 from pytung.resolver import ModuleResolver
 
 
@@ -87,6 +87,35 @@ def _generated(
             f"{statement.module_alias} = {helper}.import_module({module!r}, "
             f"filename={filename!r}, line={statement.start_line}); del {helper}"
         )
+    elif statement.items is not None:
+        def encode(items: tuple[ImportItem, ...]) -> tuple[tuple[object, ...], ...]:
+            return tuple(
+                (
+                    item.name,
+                    item.alias,
+                    encode(item.children) if item.children is not None else None,
+                )
+                for item in items
+            )
+
+        def bindings(items: tuple[ImportItem, ...]) -> tuple[str, ...]:
+            result: list[str] = []
+            for item in items:
+                if item.children is None:
+                    result.append(item.local_name)
+                else:
+                    result.extend(bindings(item.children))
+            return tuple(result)
+
+        target_names = bindings(statement.items)
+        local_names = ", ".join(target_names)
+        if len(target_names) == 1:
+            local_names += ","
+        operation = (
+            f"{local_names} = {helper}.import_hierarchy({module!r}, "
+            f"{encode(statement.items)!r}, filename={filename!r}, "
+            f"line={statement.start_line}); del {helper}"
+        )
     else:
         module_temp = _unique_name(source, used_names, "_pytung_module")
         pieces = [
@@ -97,7 +126,8 @@ def _generated(
         ]
         pieces.extend(
             f"{name.local_name} = {helper}.import_attribute({module_temp}, {module!r}, "
-            f"{name.name!r}, filename={filename!r}, line={statement.start_line})"
+            f"{name.name!r}, filename={filename!r}, line={statement.start_line}"
+            f"{', allow_submodule=True' if name.alias else ''})"
             for name in statement.names
         )
         pieces.extend((f"del {module_temp}", f"del {helper}"))

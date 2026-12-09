@@ -1,8 +1,8 @@
 {
   "name": "pytung-universal-import-syntax",
-  "displayName": "PyTung Universal Import IntelliSense",
-  "description": "Syntax support and Python package completions for PyTung files.",
-  "version": "0.1.8",
+  "displayName": "PyTung PHI Import IntelliSense",
+  "description": "Nested PyTung imports, syntax highlighting, and Python package completions.",
+  "version": "0.1.9",
   "publisher": "pytung",
   "icon": "icons/python-black-white.png",
   "engines": { "vscode": "^1.85.0" },

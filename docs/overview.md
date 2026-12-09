@@ -21,12 +21,15 @@ output file.
 import http_client from "httpx"
 import { BaseModel, Field as field } from "pydantic"
 import { UserService } from "@/services/users"
+import { metrics: { mean_squared_error }, linear_model as LM } from "sklearn"
 ```
 
 - `http_client` receives the module object imported from `httpx`.
 - `BaseModel` and `Field` are looked up on the imported `pydantic` module.
 - `field` is the local name for that same `Field` object.
 - `@/services/users` resolves beneath the configured source root.
+- PHI resolves `sklearn.metrics` and `sklearn.linear_model` directly, then
+  binds the requested function and module objects.
 
 ## When PyTung may fit
 

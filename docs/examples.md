@@ -11,6 +11,41 @@ print(json.dumps(payload))
 
 The imported variable is the actual module object.
 
+## Import from several package submodules
+
+PHI imports only the selected submodules and exposes their objects directly:
+
+```python
+import {
+    metrics: { mean_squared_error, r2_score },
+    linear_model as LM,
+    preprocessing as PP,
+    model_selection: { train_test_split },
+} from "sklearn"
+
+X_train, X_test = train_test_split([[0], [1], [2], [3]])
+model = LM.LinearRegression()
+scaler = PP.StandardScaler()
+loss = mean_squared_error([1, 2], [1, 3])
+```
+
+The same syntax works with deep-learning packages. This PyTorch example imports
+the `nn` and `optim` submodules directly:
+
+```python
+import {
+    nn: { Linear, ReLU },
+    optim as optim,
+} from "torch"
+
+model = Linear(10, 2)
+activation = ReLU()
+optimizer_type = optim.Adam
+```
+
+Repeated local names from different submodules are a syntax error. Alias the
+names to keep each binding distinct. See [Import syntax](syntax.md#name-collisions).
+
 ## Import selected names
 
 ```python

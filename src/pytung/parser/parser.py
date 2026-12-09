@@ -10,7 +10,7 @@ import tokenize
 
 from pytung.exceptions import Diagnostic, ParseError
 
-from .nodes import ImportedName, ImportKind, ImportStatement
+from .nodes import ImportedName, ImportItem, ImportKind, ImportStatement
 
 _IGNORED = {
     tokenize.NL,
@@ -87,6 +87,98 @@ def _parse_names(inner: list[tokenize.TokenInfo], filename: str) -> tuple[Import
         local_names.add(imported.local_name)
         names.append(imported)
     return tuple(names)
+
+
+def _split_items(
+    inner: list[tokenize.TokenInfo], filename: str
+) -> tuple[tuple[tokenize.TokenInfo, ...], ...]:
+    """Split a brace group's entries on commas at the current nesting level."""
+    parts: list[tuple[tokenize.TokenInfo, ...]] = []
+    current: list[tokenize.TokenInfo] = []
+    depth = 0
+    for token in inner:
+        if token.type == tokenize.OP and token.string == "{":
+            depth += 1
+        elif token.type == tokenize.OP and token.string == "}":
+            depth -= 1
+            if depth < 0:
+                raise _fail("unexpected closing '}' in import list", token, filename)
+        if token.type == tokenize.OP and token.string == "," and depth == 0:
+            if not current:
+                raise _fail("expected an imported name before ','", token, filename)
+            parts.append(tuple(current))
+            current = []
+        else:
+            current.append(token)
+    if depth:
+        token = inner[-1] if inner else tokenize.TokenInfo(tokenize.OP, "{", (1, 0), (1, 1), "")
+        raise _fail("missing closing '}' in nested import", token, filename)
+    if current:
+        parts.append(tuple(current))
+    elif not parts:
+        token = inner[0] if inner else tokenize.TokenInfo(tokenize.OP, "{", (1, 0), (1, 1), "")
+        raise _fail("named import list cannot be empty", token, filename)
+    return tuple(parts)
+
+
+def _parse_items(
+    inner: list[tokenize.TokenInfo], filename: str
+) -> tuple[ImportItem, ...]:
+    """Parse simple entries and recursively nested submodule groups."""
+    items: list[ImportItem] = []
+    for part in _split_items(inner, filename):
+        name = _name(part[0], filename, "imported")
+        if len(part) >= 2 and part[1].type == tokenize.OP and part[1].string == ":":
+            if (
+                len(part) < 4
+                or part[2].type != tokenize.OP
+                or part[2].string != "{"
+                or part[-1].type != tokenize.OP
+                or part[-1].string != "}"
+            ):
+                token = part[1]
+                raise _fail("expected '{' after a submodule name", token, filename)
+            children = _parse_items(list(part[3:-1]), filename)
+            items.append(ImportItem(name, children=children))
+            continue
+        if len(part) not in {1, 3}:
+            raise _fail("expected 'name', 'name as alias', or 'module: { names }'", part[0], filename)
+        alias: str | None = None
+        if len(part) == 3:
+            if part[1].type != tokenize.NAME or part[1].string != "as":
+                raise _fail("expected 'as' before the alias", part[1], filename)
+            alias = _name(part[2], filename, "alias")
+        items.append(ImportItem(name, alias))
+    return tuple(items)
+
+
+def _validate_item_bindings(
+    items: tuple[ImportItem, ...], source: str, filename: str, token: tokenize.TokenInfo
+) -> None:
+    """Reject duplicate local bindings and explain cross-submodule collisions."""
+    bindings: dict[str, tuple[str, tokenize.TokenInfo]] = {}
+
+    def visit(group: tuple[ImportItem, ...], module: str, *, root: bool = False) -> None:
+        for item in group:
+            if item.children is not None:
+                visit(item.children, f"{module}.{item.name}")
+                continue
+            target = f"{module}.{item.name}" if root and item.alias else module
+            previous = bindings.get(item.local_name)
+            if previous is not None:
+                previous_target, _ = previous
+                if previous_target != target:
+                    message = (
+                        f"import name collision for {item.local_name!r}: requested from "
+                        f"{previous_target!r} and {target!r}; use aliases to give each "
+                        "import a distinct local name"
+                    )
+                else:
+                    message = f"duplicate imported name {item.local_name!r}"
+                raise _fail(message, token, filename)
+            bindings[item.local_name] = (target, token)
+
+    visit(items, source, root=True)
 
 
 def _statement_end(tokens: list[tokenize.TokenInfo], after: int) -> int:
@@ -173,7 +265,9 @@ def parse_imports(source: str, filename: str = "<string>") -> tuple[ImportStatem
                 raise _fail("missing closing '}' in named import", next_token, filename)
             close_token_index = significant[close_pos - 1]
             close_token = tokens[close_token_index]
-            names = _parse_names(tokens[significant[pos + 2] : close_token_index], filename)
+            inner = tokens[significant[pos + 2] : close_token_index]
+            parse_tokens = [token for token in inner if token.type not in _IGNORED]
+            items = _parse_items(parse_tokens, filename)
             from_pos = close_pos
             if (
                 from_pos >= len(significant)
@@ -185,6 +279,18 @@ def parse_imports(source: str, filename: str = "<string>") -> tuple[ImportStatem
             path, end_index, end_line, trailing = _read_source(
                 tokens, from_index, filename, source, offsets
             )
+            _validate_item_bindings(items, path, filename, import_token)
+            has_nested_items = any(item.children is not None for item in items)
+            if not has_nested_items:
+                names = _parse_names(inner, filename)
+                parsed_items = None
+            else:
+                names = tuple(
+                    ImportedName(item.name, item.alias)
+                    for item in items
+                    if item.children is None
+                )
+                parsed_items = items
             statements.append(
                 ImportStatement(
                     names=names,
@@ -196,6 +302,7 @@ def parse_imports(source: str, filename: str = "<string>") -> tuple[ImportStatem
                     column=import_token.start[1],
                     trailing_comment=trailing,
                     kind=ImportKind.NAMED,
+                    items=parsed_items,
                 )
             )
             pos = bisect.bisect_right(significant, end_index)

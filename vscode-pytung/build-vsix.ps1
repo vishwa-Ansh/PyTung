@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 $extensionRoot = (Resolve-Path $PSScriptRoot).Path
-$outputPath = Join-Path $extensionRoot "pytung-universal-import-syntax-0.1.8.vsix"
+$outputPath = Join-Path $extensionRoot "pytung-universal-import-syntax-0.1.9.vsix"
 if (Test-Path -LiteralPath $outputPath) {
     Remove-Item -LiteralPath $outputPath -Force
 }
@@ -35,9 +35,9 @@ try {
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
   <Metadata>
-    <Identity Language="en-US" Id="pytung-universal-import-syntax" Version="0.1.8" Publisher="pytung" />
-    <DisplayName>PyTung Universal Import IntelliSense</DisplayName>
-    <Description>Syntax support and Python package completions for PyTung files.</Description>
+    <Identity Language="en-US" Id="pytung-universal-import-syntax" Version="0.1.9" Publisher="pytung" />
+    <DisplayName>PyTung PHI Import IntelliSense</DisplayName>
+    <Description>Nested PyTung imports, syntax highlighting, and Python package completions.</Description>
     <Tags>PyTung,Python,Completion</Tags>
     <Categories>Programming Languages</Categories>
     <Properties>

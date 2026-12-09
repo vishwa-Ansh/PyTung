@@ -100,6 +100,26 @@ import { BaseModel, Field as field } from "pydantic"
 import { Tensor, nn } from "torch"
 ```
 
+Use PyTung Hierarchical Import (PHI) to select names from several package
+submodules in one statement. PHI imports only the requested submodules and
+keeps the original Python classes, functions, and module objects:
+
+```python
+import {
+    metrics: { mean_squared_error, r2_score },
+    linear_model as LM,
+    preprocessing as PP,
+} from "sklearn"
+
+loss = mean_squared_error([1, 2], [1, 3])
+model = LM.LinearRegression()
+scaler = PP.StandardScaler()
+```
+
+Duplicate local names from different submodules are rejected with a diagnostic
+that recommends aliases. See [Hierarchical imports](docs/syntax.md#hierarchical-imports-phi)
+for nested groups, mixed imports, module aliases, errors, and a PyTorch example.
+
 You can also use project path aliases for your own source files:
 
 ```python

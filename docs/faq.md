@@ -13,6 +13,10 @@ system. PyTung has no package registry or hardcoded package list. A package
 must be installed in the environment running `pytung` or otherwise be
 importable from that interpreter.
 
+PHI can select names from exact dotted submodules, for example
+`metrics: { mean_squared_error }` from `sklearn`. It imports only the requested
+submodules. See [Import syntax](syntax.md#hierarchical-imports-phi).
+
 ### Are imported objects copied or wrapped?
 
 No. Module imports return the real module object from Python's import system.
@@ -46,5 +50,6 @@ Pylance parses `.py` files as Python before PyTung runs, so it reports custom
 imports as syntax errors and cannot provide completions from those imports.
 Use the optional VS Code extension for PyTung import completions. It detects
 custom imports in `.py` tabs and switches those tabs to PyTung language mode.
-The extension does not provide Python type checking; use `pytung compile` to
+The extension offers completions inside PHI groups and after imported module
+aliases, but does not provide Python type checking; use `pytung compile` to
 generate valid Python for a separate analysis step.

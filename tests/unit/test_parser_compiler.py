@@ -93,6 +93,33 @@ def test_multiline_named_import_comments_and_trailing_comma() -> None:
     assert imports[0].source == "pathlib"
 
 
+def test_parser_recognizes_hierarchical_imports_and_module_aliases() -> None:
+    imports = parse_imports(
+        'import {\n'
+        '  metrics: { mean_squared_error, r2_score as r2, },\n'
+        '  linear_model as LM,\n'
+        '} from "sklearn"\n'
+    )
+    statement = imports[0]
+    assert statement.items is not None
+    assert statement.items[0].name == "metrics"
+    assert [item.local_name for item in statement.items[0].children or ()] == [
+        "mean_squared_error",
+        "r2",
+    ]
+    assert statement.items[1].local_name == "LM"
+    assert "import_hierarchy" in compile_source(
+        'import { metrics: { mean_squared_error } } from "sklearn"\n'
+    ).code
+
+
+def test_nested_import_collisions_suggest_aliases() -> None:
+    with pytest.raises(CompilationError, match="module_a.*module_b.*use aliases"):
+        compile_source(
+            'import { module_a: { Model }, module_b: { Model } } from "mypackage"\n'
+        )
+
+
 def test_invalid_python_is_rejected(tmp_path: Path) -> None:
     with pytest.raises(PyTungSyntaxError, match="invalid syntax"):
         compile_source("def broken(:\n pass\n", config=project(tmp_path))

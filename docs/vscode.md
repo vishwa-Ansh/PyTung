@@ -29,13 +29,21 @@ Reload the VS Code window after installation.
 
 ## Completions
 
-The extension can suggest public names inside named imports and members after
-an imported module or object, for example:
+The extension suggests names inside flat imports and PHI groups. For a nested
+group it queries that dotted submodule, and for package-level entries it can
+suggest immediate submodules as well as exported names:
 
 ```python
-import { Path } from "pathlib"
-Path.
+import {
+    metrics: { mean_squared_error },
+    linear_model as LM,
+} from "sklearn"
+
+LM.
 ```
+
+After imports, completions also follow aliases and nested imported names, such
+as `LM.`, `mean_squared_error.`, or `M.` for `metrics as M`.
 
 It uses the active Python extension interpreter when available. Set
 `pytung.pythonPath` in VS Code settings if the package is installed in another

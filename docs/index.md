@@ -1,8 +1,9 @@
 # PyTung
 
 **JavaScript-inspired imports for Python projects.** PyTung lets you import
-modules and selected objects using a compact syntax, then transforms that code
-to Python in memory when you run it. Your source files remain unchanged.
+modules, selected objects, and names from nested package modules in a compact
+syntax, then transforms that code to Python in memory when you run it. Your
+source files remain unchanged.
 
 ```python
 import json from "json"
@@ -11,6 +12,16 @@ import { Trainer, CNN as ConvNet } from "@/training/train"
 model = ConvNet()
 Trainer(model).train()
 print(json.dumps({"status": "complete"}))
+```
+
+PyTung Hierarchical Import (PHI) can select objects from several submodules in
+one statement:
+
+```python
+import {
+    metrics: { mean_squared_error, r2_score },
+    linear_model as LM,
+} from "sklearn"
 ```
 
 <div class="grid cards" markdown>
@@ -23,7 +34,7 @@ print(json.dumps({"status": "complete"}))
 
 -   :material-import: __Learn the syntax__
 
-    Import modules, select named objects, and use aliases for local code.
+    Import modules, use PHI groups, select named objects, and add aliases.
 
     [Import syntax](syntax.md)
 

@@ -7,14 +7,16 @@ in separate layers.
 
 1. Python's `tokenize` module scans the file. It distinguishes code from strings,
    comments, and f-strings without regex-only parsing.
-2. The parser creates immutable `ImportStatement` records for module imports
-   and named imports. Ordinary Python imports are not rewritten.
+2. The parser creates immutable `ImportStatement` records for module imports,
+   named imports, and recursively nested PHI import trees. It checks local-name
+   collisions before transformation. Ordinary Python imports are not rewritten.
 3. Dotted module names are passed to Python's native import machinery at runtime.
    Path-style sources are resolved through `ModuleResolver` and checked against
    configured roots.
 4. The transformer emits valid Python that calls a small PyTung runtime adapter.
-   The adapter uses `importlib.import_module` and `getattr`; it does not wrap
-   imported objects.
+   The adapter uses `importlib.import_module` for only the requested dotted
+   submodules and `getattr` for exported names; it does not scan package trees
+   or wrap imported objects.
 5. The transformed program is AST-validated, compiled with the original
    filename, then executed as `__main__` by `pytung run`.
 

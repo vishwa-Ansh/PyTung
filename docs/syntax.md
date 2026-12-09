@@ -42,6 +42,110 @@ import {
 } from "pydantic"
 ```
 
+## Hierarchical imports (PHI)
+
+PyTung Hierarchical Import lets one statement import names from selected
+submodules of a package. Each group name is resolved as a dotted submodule with
+Python's normal import machinery; PyTung does not search or preload sibling
+modules.
+
+```python
+import {
+    metrics: {
+        mean_squared_error,
+        mean_absolute_error,
+        r2_score,
+    },
+    linear_model: {
+        LinearRegression,
+        LogisticRegression,
+    },
+    preprocessing: {
+        StandardScaler,
+        OneHotEncoder,
+    },
+    model_selection: {
+        train_test_split,
+    },
+} from "sklearn"
+```
+
+The imported functions and classes are the actual objects from their
+submodules. Groups can be nested to any depth, for example
+`subpackage: { child: { Thing } }` resolves `package.subpackage.child`.
+
+### Module aliases and mixed imports
+
+Alias a submodule at the root to keep it as a module object:
+
+```python
+import {
+    metrics as M,
+    linear_model as LM,
+    preprocessing as PP,
+} from "sklearn"
+
+loss = M.mean_squared_error([1, 2], [1, 3])
+model = LM.LinearRegression()
+scaler = PP.StandardScaler()
+```
+
+Submodule groups, module aliases, and other groups can be combined in the same
+statement:
+
+```python
+import {
+    metrics: { mean_squared_error, r2_score },
+    linear_model as LM,
+    preprocessing: { StandardScaler },
+} from "sklearn"
+```
+
+For PyTorch, import the `nn` and `optim` submodules without loading unrelated
+parts of a project package:
+
+```python
+import {
+    nn: { Linear, ReLU },
+    optim as optim,
+} from "torch"
+
+model = Linear(10, 2)
+activation = ReLU()
+optimizer_type = optim.Adam
+```
+
+A root-level aliased entry such as `metrics as M` first resolves the dotted
+submodule `package.metrics`. If that submodule does not exist, PyTung falls
+back to the root package attribute, preserving existing forms such as
+`Field as field` when importing an exported object.
+
+### Name collisions
+
+PyTung rejects multiple imports that would bind different submodules to the
+same local name rather than silently replacing an earlier value:
+
+```python
+import {
+    module_a: { Model },
+    module_b: { Model },
+} from "mypackage"
+```
+
+Give each binding its own alias to fix the collision:
+
+```python
+import {
+    module_a: { Model as AModel },
+    module_b: { Model as BModel },
+} from "mypackage"
+```
+
+The collision is reported as a source-located syntax diagnostic. Missing
+submodules raise `PyTungImportError`; missing exported names raise
+`PyTungAttributeError`. Both retain the original Python exception as their
+cause and identify the requested dotted module path.
+
 ## Import local project modules
 
 Use path aliases when you want paths relative to the project rather than

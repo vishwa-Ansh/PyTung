@@ -34,6 +34,12 @@ Confirm that the target module exposes that attribute. PyTung raises
 `PyTungAttributeError` with the source file, line, module, and missing name. Its
 `__cause__` retains the original Python `AttributeError`.
 
+For PHI imports, check the full submodule route. For example,
+`preprocessing: { StandardScaler }` from `sklearn` looks for
+`sklearn.preprocessing.StandardScaler`. Missing groups raise
+`PyTungImportError`; missing names within an imported group raise
+`PyTungAttributeError`.
+
 ## A module import fails
 
 PyTung raises `PyTungImportError` with the source file, line, and requested
@@ -53,6 +59,11 @@ when the program runs. Install the optional [VS Code extension](vscode.md). It
 detects custom imports in `.py` tabs and switches those tabs to PyTung language mode. Run them with
 `pytung run file.py`. The extension provides import completions; Pylance type
 checking is not available in PyTung language mode.
+
+For completions inside a PHI statement, put the cursor inside a group such as
+`metrics: { ... }`. The extension uses the selected Python interpreter to
+inspect that dotted submodule. If suggestions are empty, confirm the package is
+installed in that interpreter and set `pytung.pythonPath` if needed.
 
 ## Tracebacks point to unexpected lines
 
