@@ -52,7 +52,16 @@ def run_file(
         try:
             code = compile(result.code, str(script), "exec")
         except (SyntaxError, ValueError) as exc:
-            raise PyTungExecutionError(str(script), str(exc)) from exc
+            generated_line = getattr(exc, "lineno", None)
+            original_line = (
+                result.source_map.original_line(generated_line) if generated_line else None
+            )
+            raise PyTungExecutionError(
+                str(script),
+                str(exc),
+                line=original_line or generated_line or 1,
+                column=getattr(exc, "offset", None) or 1,
+            ) from exc
         exec(code, namespace)  # noqa: S102 - executes the user's local script, not remote code
     finally:
         if previous_main is None:

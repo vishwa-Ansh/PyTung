@@ -35,6 +35,8 @@ def test_missing_module_has_location_and_original_cause() -> None:
     assert error.value.filename == "main.py"
     assert error.value.line == 7
     assert isinstance(error.value.__cause__, ModuleNotFoundError)
+    assert "main.py:7:1" in str(error.value)
+    assert "Why:" in str(error.value) and "Hint:" in str(error.value)
 
 
 def test_missing_attribute_has_location_and_original_cause() -> None:
@@ -45,3 +47,5 @@ def test_missing_attribute_has_location_and_original_cause() -> None:
     assert error.value.attribute == "Absent"
     assert (error.value.filename, error.value.line) == ("main.py", 9)
     assert isinstance(error.value.__cause__, AttributeError)
+    assert "main.py:9:1" in str(error.value)
+    assert "Why:" in str(error.value) and "Hint:" in str(error.value)

@@ -91,3 +91,8 @@ install it automatically. `pytung run` remains the standalone script runner.
 
 Commands that accept a source file discover `pytung.toml` starting at that
 file's directory and walking upward. See [Configuration](configuration.md).
+
+Source and runtime import errors include the filename, line and column, the
+relevant source line with a caret, a short explanation, and a repair hint when
+available. Runtime import errors also print the original Python exception so
+you can distinguish a misspelled module from a missing dependency.

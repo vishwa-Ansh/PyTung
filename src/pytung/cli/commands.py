@@ -12,8 +12,10 @@ from pytung.compiler.transformer import transform_file
 from pytung.config.loader import load_config
 from pytung.exceptions import (
     CompilationError,
+    Diagnostic,
     PyTungAttributeError,
     PyTungError,
+    PyTungExecutionError,
     PyTungImportError,
 )
 from pytung.runtime.executor import run_file
@@ -46,6 +48,41 @@ def _parser() -> argparse.ArgumentParser:
     hook_actions.add_parser("uninstall", help="remove the startup hook from this Python environment")
     hook_actions.add_parser("status", help="show whether this environment has the startup hook")
     return parser
+
+
+def _source_text(filename: str) -> str | None:
+    if not filename or filename.startswith("<"):
+        return None
+    try:
+        return Path(filename).read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return None
+
+
+def _print_diagnostic(diagnostic: Diagnostic) -> None:
+    print(diagnostic.render(_source_text(diagnostic.filename)), file=sys.stderr)
+
+
+def _print_runtime_error(
+    message: str,
+    *,
+    filename: str,
+    line: int,
+    column: int,
+    code: str,
+    explanation: str,
+    hint: str | None = None,
+) -> None:
+    diagnostic = Diagnostic(
+        message,
+        filename,
+        line,
+        column,
+        code,
+        explanation,
+        hint,
+    )
+    _print_diagnostic(diagnostic)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -109,12 +146,50 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except CompilationError as exc:
         for diagnostic in exc.diagnostics:
-            print(diagnostic, file=sys.stderr)
+            _print_diagnostic(diagnostic)
         return 1
-    except (PyTungImportError, PyTungAttributeError) as exc:
-        print(f"pytung: {exc}", file=sys.stderr)
+    except PyTungImportError as exc:
+        _print_runtime_error(
+            f"Could not import module {exc.module!r}.",
+            filename=exc.filename,
+            line=exc.line,
+            column=exc.column,
+            code="IMPORT",
+            explanation=exc.explanation,
+            hint=exc.hint,
+        )
         if exc.__cause__ is not None:
-            print(f"  caused by {type(exc.__cause__).__name__}: {exc.__cause__}", file=sys.stderr)
+            print(
+                f"  Python detail: {type(exc.__cause__).__name__}: {exc.__cause__}",
+                file=sys.stderr,
+            )
+        return 1
+    except PyTungAttributeError as exc:
+        _print_runtime_error(
+            f"Name {exc.attribute!r} was not found in module {exc.module!r}.",
+            filename=exc.filename,
+            line=exc.line,
+            column=exc.column,
+            code="ATTRIBUTE",
+            explanation=exc.explanation,
+            hint=exc.hint,
+        )
+        if exc.__cause__ is not None:
+            print(
+                f"  Python detail: {type(exc.__cause__).__name__}: {exc.__cause__}",
+                file=sys.stderr,
+            )
+        return 1
+    except PyTungExecutionError as exc:
+        _print_runtime_error(
+            exc.detail,
+            filename=exc.filename,
+            line=exc.line,
+            column=exc.column,
+            code="PYTHON",
+            explanation=exc.explanation,
+            hint=exc.hint,
+        )
         return 1
     except PyTungError as exc:
         print(f"pytung: {exc}", file=sys.stderr)

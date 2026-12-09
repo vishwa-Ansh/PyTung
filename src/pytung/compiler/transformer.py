@@ -85,7 +85,8 @@ def _generated(
         assert statement.module_alias is not None
         operation = (
             f"{statement.module_alias} = {helper}.import_module({module!r}, "
-            f"filename={filename!r}, line={statement.start_line}); del {helper}"
+            f"filename={filename!r}, line={statement.start_line}, "
+            f"column={statement.column + 1}); del {helper}"
         )
     elif statement.items is not None:
         def encode(items: tuple[ImportItem, ...]) -> tuple[tuple[object, ...], ...]:
@@ -114,19 +115,21 @@ def _generated(
         operation = (
             f"{local_names} = {helper}.import_hierarchy({module!r}, "
             f"{encode(statement.items)!r}, filename={filename!r}, "
-            f"line={statement.start_line}); del {helper}"
+            f"line={statement.start_line}, column={statement.column + 1}); del {helper}"
         )
     else:
         module_temp = _unique_name(source, used_names, "_pytung_module")
         pieces = [
             (
                 f"{module_temp} = {helper}.import_module({module!r}, "
-                f"filename={filename!r}, line={statement.start_line})"
+                f"filename={filename!r}, line={statement.start_line}, "
+                f"column={statement.column + 1})"
             )
         ]
         pieces.extend(
             f"{name.local_name} = {helper}.import_attribute({module_temp}, {module!r}, "
-            f"{name.name!r}, filename={filename!r}, line={statement.start_line}"
+            f"{name.name!r}, filename={filename!r}, line={statement.start_line}, "
+            f"column={statement.column + 1}"
             f"{', allow_submodule=True' if name.alias else ''})"
             for name in statement.names
         )
@@ -140,6 +143,28 @@ def _origin_lines(text: str, start_line: int) -> list[int]:
     """Return source line origins for complete line-aligned text segments."""
     lines = text.splitlines(keepends=True)
     return [start_line + index for index in range(len(lines))]
+
+
+def _resolution_help(message: str) -> tuple[str, str]:
+    if "does not exist" in message:
+        return (
+            "PyTung resolved this as a local path, but no module or package file exists there.",
+            "Check the path and the source_root/alias in pytung.toml.",
+        )
+    if "outside every configured alias root" in message or "escapes its configured root" in message:
+        return (
+            "Local imports are restricted to configured project roots to prevent path escapes.",
+            "Add a valid alias in pytung.toml or move the module inside a configured root.",
+        )
+    if "relative dotted module names" in message:
+        return (
+            "PyTung resolves absolute dotted imports and configured path aliases, not relative dots.",
+            'Use a configured path such as `@/package/module` or an absolute name such as "pkg.mod".',
+        )
+    return (
+        "PyTung could not convert this source into a valid Python module path.",
+        "Check the dotted module spelling or use a configured local path alias.",
+    )
 
 
 def compile_source(
@@ -168,9 +193,16 @@ def compile_source(
         try:
             module = _module_name(statement.source, resolver)
         except ResolutionError as exc:
+            explanation, hint = _resolution_help(str(exc))
             diagnostics.append(
                 Diagnostic(
-                    str(exc), filename, statement.start_line, statement.column + 1, "RESOLVE"
+                    str(exc),
+                    filename,
+                    statement.start_line,
+                    statement.column + 1,
+                    "RESOLVE",
+                    explanation,
+                    hint,
                 )
             )
             continue
@@ -200,14 +232,24 @@ def compile_source(
     pieces.append(unchanged)
     line_origins.extend(_origin_lines(unchanged, original_line))
     transformed = "".join(pieces)
+    source_map = SourceMap(tuple(line_origins))
     should_validate = effective.validate_python if validate_python is None else validate_python
     if should_validate:
         try:
             ast.parse(transformed, filename=filename)
         except SyntaxError as exc:
-            diagnostic = Diagnostic(exc.msg, filename, exc.lineno or 1, exc.offset or 1, "PYTHON")
+            generated_line = exc.lineno or 1
+            original_line = source_map.original_line(generated_line) or generated_line
+            diagnostic = Diagnostic(
+                exc.msg,
+                filename,
+                original_line,
+                exc.offset or 1,
+                "PYTHON",
+                "After PyTung imports are transformed, the remaining source must still be valid Python.",
+                "Review the syntax near this line; look for a missing colon, bracket, or indentation.",
+            )
             raise PyTungSyntaxError([diagnostic]) from exc
-    source_map = SourceMap(tuple(line_origins))
     return CompileResult(transformed, (), source_map, filename, imports)
 
 

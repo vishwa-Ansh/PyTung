@@ -37,8 +37,65 @@ def _offset(offsets: list[int], pos: tuple[int, int], source_len: int) -> int:
 
 
 def _fail(message: str, token: tokenize.TokenInfo, filename: str) -> ParseError:
-    diagnostic = Diagnostic(message, filename, token.start[0], token.start[1] + 1, "SYNTAX")
+    return _fail_at(message, filename, token.start[0], token.start[1] + 1)
+
+
+def _fail_at(message: str, filename: str, line: int, column: int) -> ParseError:
+    explanation, hint = _parse_explanation(message)
+    diagnostic = Diagnostic(
+        message,
+        filename,
+        line,
+        column,
+        "SYNTAX",
+        explanation,
+        hint,
+    )
     return ParseError(message, diagnostic)
+
+
+def _parse_explanation(message: str) -> tuple[str, str | None]:
+    if "missing closing '}'" in message:
+        return "An opening import brace has no matching closing brace.", "Add `}` before the `from` clause."
+    if "expected 'from'" in message:
+        return "A named import must specify the module after its closing brace.", (
+            'Write `} from "package.module"`.'
+        )
+    if "cannot be empty" in message:
+        return "At least one name must be selected inside the import braces.", None
+    if "duplicate imported name" in message or "import name collision" in message:
+        return "Each imported value creates a local name; duplicate local names would conflict.", (
+            "Use `as` to give each imported name a unique local name."
+        )
+    if "expected 'as'" in message:
+        return "An alias must use the `as` keyword between the imported and local names.", (
+            "Use the form `OriginalName as local_name`."
+        )
+    if "expected a valid" in message:
+        return "The text at the caret is not a valid Python identifier for an import name.", (
+            "Use a name that starts with a letter or underscore and contains only letters, digits, or underscores."
+        )
+    if "expected '{' after a submodule" in message:
+        return "A submodule group needs braces around the names imported from it.", (
+            "Use the form `submodule: { Name }`."
+        )
+    if "expected an imported name" in message:
+        return "There is an empty entry in the comma-separated import list.", (
+            "Add an imported name after the comma or remove the extra comma."
+        )
+    if "expected 'name'" in message or "expected 'valid" in message:
+        return "This import entry does not match PyTung's supported name and alias forms.", (
+            "Use `Name`, `Name as alias`, or `submodule: { Name }`."
+        )
+    if "keyword" in message:
+        return "Python keywords cannot be used as imported names or local aliases.", None
+    if "module path" in message or "after 'from'" in message:
+        return "PyTung needs a non-empty module name after `from`.", (
+            'Check the spelling and quote the path, for example `from "pathlib"`.'
+        )
+    return "The import statement does not match the supported PyTung syntax.", (
+        "Review the import examples in the PyTung syntax guide."
+    )
 
 
 def _name(token: tokenize.TokenInfo, filename: str, role: str) -> str:
@@ -139,7 +196,14 @@ def _parse_items(
                 token = part[1]
                 raise _fail("expected '{' after a submodule name", token, filename)
             children = _parse_items(list(part[3:-1]), filename)
-            items.append(ImportItem(name, children=children))
+            items.append(
+                ImportItem(
+                    name,
+                    children=children,
+                    line=part[0].start[0],
+                    column=part[0].start[1],
+                )
+            )
             continue
         if len(part) not in {1, 3}:
             raise _fail("expected 'name', 'name as alias', or 'module: { names }'", part[0], filename)
@@ -148,15 +212,17 @@ def _parse_items(
             if part[1].type != tokenize.NAME or part[1].string != "as":
                 raise _fail("expected 'as' before the alias", part[1], filename)
             alias = _name(part[2], filename, "alias")
-        items.append(ImportItem(name, alias))
+        items.append(
+            ImportItem(name, alias, line=part[0].start[0], column=part[0].start[1])
+        )
     return tuple(items)
 
 
 def _validate_item_bindings(
-    items: tuple[ImportItem, ...], source: str, filename: str, token: tokenize.TokenInfo
+    items: tuple[ImportItem, ...], source: str, filename: str
 ) -> None:
     """Reject duplicate local bindings and explain cross-submodule collisions."""
-    bindings: dict[str, tuple[str, tokenize.TokenInfo]] = {}
+    bindings: dict[str, str] = {}
 
     def visit(group: tuple[ImportItem, ...], module: str, *, root: bool = False) -> None:
         for item in group:
@@ -164,9 +230,8 @@ def _validate_item_bindings(
                 visit(item.children, f"{module}.{item.name}")
                 continue
             target = f"{module}.{item.name}" if root and item.alias else module
-            previous = bindings.get(item.local_name)
-            if previous is not None:
-                previous_target, _ = previous
+            previous_target = bindings.get(item.local_name)
+            if previous_target is not None:
                 if previous_target != target:
                     message = (
                         f"import name collision for {item.local_name!r}: requested from "
@@ -175,8 +240,8 @@ def _validate_item_bindings(
                     )
                 else:
                     message = f"duplicate imported name {item.local_name!r}"
-                raise _fail(message, token, filename)
-            bindings[item.local_name] = (target, token)
+                raise _fail_at(message, filename, item.line, item.column + 1)
+            bindings[item.local_name] = target
 
     visit(items, source, root=True)
 
@@ -279,12 +344,12 @@ def parse_imports(source: str, filename: str = "<string>") -> tuple[ImportStatem
             path, end_index, end_line, trailing = _read_source(
                 tokens, from_index, filename, source, offsets
             )
-            _validate_item_bindings(items, path, filename, import_token)
             has_nested_items = any(item.children is not None for item in items)
             if not has_nested_items:
                 names = _parse_names(inner, filename)
                 parsed_items = None
             else:
+                _validate_item_bindings(items, path, filename)
                 names = tuple(
                     ImportedName(item.name, item.alias)
                     for item in items

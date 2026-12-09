@@ -134,6 +134,9 @@ def test_import_errors_name_module_attribute_and_source_line(tmp_path: Path, cap
     assert "missing.py:1" in output
     assert "pytung_missing_module_for_test" in output
     assert "ModuleNotFoundError" in output
+    assert "Why:" in output and "Hint:" in output
+    assert 'import absent from "pytung_missing_module_for_test"' in output
+    assert "^" in output
 
     main_file.write_text('import { definitely_absent } from "pathlib"\n')
     assert main(["run", str(main_file)]) == 1
@@ -141,6 +144,24 @@ def test_import_errors_name_module_attribute_and_source_line(tmp_path: Path, cap
     assert "missing.py:1" in output
     assert "definitely_absent" in output
     assert "AttributeError" in output
+    assert "Why:" in output and "Hint:" in output
+    assert 'import { definitely_absent } from "pathlib"' in output
+
+
+def test_syntax_errors_show_source_line_caret_and_explanation(
+    tmp_path: Path, capsys
+) -> None:
+    main_file = tmp_path / "broken.py"
+    main_file.write_text('import { Path from "pathlib"\n', encoding="utf-8")
+
+    assert main(["check", str(main_file)]) == 1
+
+    output = capsys.readouterr().err
+    assert "broken.py:1:" in output
+    assert 'import { Path from "pathlib"' in output
+    assert "^" in output
+    assert "Why:" in output
+    assert "Hint:" in output
 
 
 def test_check_does_not_import_custom_dependencies(tmp_path: Path, capsys) -> None:

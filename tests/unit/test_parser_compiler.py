@@ -120,6 +120,20 @@ def test_nested_import_collisions_suggest_aliases() -> None:
         )
 
 
+def test_nested_collision_points_to_repeated_name() -> None:
+    source = (
+        'import {\n'
+        '    module_a: { Model },\n'
+        '    module_b: { Model },\n'
+        '} from "mypackage"\n'
+    )
+    with pytest.raises(CompilationError) as error:
+        compile_source(source, filename="main.py")
+    diagnostic = error.value.diagnostics[0]
+    assert diagnostic.line == 3
+    assert diagnostic.column == 17
+
+
 def test_invalid_python_is_rejected(tmp_path: Path) -> None:
     with pytest.raises(PyTungSyntaxError, match="invalid syntax"):
         compile_source("def broken(:\n pass\n", config=project(tmp_path))
@@ -131,3 +145,7 @@ def test_parse_diagnostic_has_precise_location(tmp_path: Path) -> None:
     diagnostic = error.value.diagnostics[0]
     assert (diagnostic.filename, diagnostic.line, diagnostic.column) == ("main.py", 1, 12)
     assert diagnostic.message == "expected 'from' after the named import list"
+    assert "module after its closing brace" in (diagnostic.explanation or "")
+    rendered = diagnostic.render("import { A } nope\n")
+    assert "import { A } nope" in rendered
+    assert "Why:" in rendered and "Hint:" in rendered

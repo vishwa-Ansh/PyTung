@@ -43,14 +43,29 @@ For PHI imports, check the full submodule route. For example,
 ## A module import fails
 
 PyTung raises `PyTungImportError` with the source file, line, and requested
-module. The original `ImportError` or `ModuleNotFoundError` is available as
-`__cause__` and is also displayed by the CLI.
+module. The CLI marks the import line and explains whether the requested module
+or one of its dependencies is missing. The original `ImportError` or
+`ModuleNotFoundError` is available as `__cause__` and is also displayed by the
+CLI.
 
 ## Python reports a syntax error
 
 Run `pytung compile main.py` to inspect transformed source. PyTung validates the
 transformed result by default. Custom statements must follow one of the
 documented forms; all surrounding source must still be valid Python.
+
+`pytung check` and `pytung run` show the file, line, column, source line, and a
+caret at the error. They also explain why parsing failed and suggest a fix. For
+example, a missing closing brace reports the unmatched `{` and recommends
+adding `}` before `from`.
+
+```text
+main.py:1:8: error[SYNTAX]: missing closing '}' in named import
+     1 | import { Path from "pathlib"
+       |        ^
+  Why: An opening import brace has no matching closing brace.
+  Hint: Add `}` before the `from` clause.
+```
 
 ## VS Code shows a red underline on a PyTung import
 

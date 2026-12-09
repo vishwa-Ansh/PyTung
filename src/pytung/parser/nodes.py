@@ -34,6 +34,8 @@ class ImportItem:
     name: str
     alias: str | None = None
     children: tuple[ImportItem, ...] | None = None
+    line: int = 1
+    column: int = 0
 
     @property
     def local_name(self) -> str:
