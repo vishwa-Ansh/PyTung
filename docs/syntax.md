@@ -208,3 +208,7 @@ statements raise `PyTungSyntaxError`, which carries source-located diagnostics.
   and failures therefore occur when that line executes.
 - `python file.py` cannot parse custom syntax directly. Use `pytung run`, or
   generate valid Python with `pytung compile`.
+- External servers can import PyTung modules after the opt-in
+  [startup hook](cli.md#pytung-hook-installstatusuninstall) is installed in
+  their Python environment. The hook applies to imported project modules; it
+  does not transform a script passed directly to `python file.py`.

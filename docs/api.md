@@ -3,7 +3,7 @@
 The supported public API is exported from the `pytung` package:
 
 ```python
-from pytung import PyTungConfig, compile_source, transform_file
+from pytung import PyTungConfig, compile_source, install_import_hook, transform_file
 ```
 
 ## `compile_source`
@@ -74,6 +74,24 @@ config = PyTungConfig(
     aliases={"@models": "src/models"},
 )
 ```
+
+## Import hook for application servers
+
+Use the explicit hook API when another Python process or library will import
+the application modules:
+
+```python
+from pathlib import Path
+from pytung import install_import_hook
+
+install_import_hook(Path.cwd())
+```
+
+This affects the current interpreter only. For a separate Uvicorn, Gunicorn,
+or Django server process, run `pytung hook install` once in that environment;
+the `.pth` bootstrap installs the same finder at interpreter startup. Call
+`uninstall_import_hook()` to remove a programmatically installed finder.
+Neither API starts or controls a server or event loop.
 
 ## Result and errors
 

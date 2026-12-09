@@ -20,6 +20,23 @@ in separate layers.
 5. The transformed program is AST-validated, compiled with the original
    filename, then executed as `__main__` by `pytung run`.
 
+## Standard Python imports and application servers
+
+`pytung hook install` opts the current Python environment into a `.pth`
+startup bootstrap. At interpreter startup it installs a `MetaPathFinder` just
+before Python's `PathFinder`. The finder delegates discovery to `PathFinder`
+and wraps only project `.py` files that contain a PyTung import marker. Its
+`SourceFileLoader` transforms those modules before compiling them; ordinary
+modules retain their native loader. Python still creates the module, spec,
+package metadata, and `sys.modules` entry.
+
+This allows Uvicorn, Gunicorn, Django, and other servers to import a module
+containing PyTung syntax through the normal import API. The hook does not run
+the application as `__main__`, start an event loop, process requests, or
+implement ASGI/WSGI. The selected server continues to own its normal lifecycle.
+`pytung run` continues to execute standalone scripts through its existing
+in-memory executor.
+
 ## Runtime semantics
 
 The adapter uses normal Python module caching and import hooks. Repeated imports

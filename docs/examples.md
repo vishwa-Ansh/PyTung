@@ -116,3 +116,49 @@ main.py` to validate the syntax without importing Pydantic.
 
 For a complete runnable project, see the `examples/basic_project` directory in
 the source repository.
+
+## Framework-managed FastAPI and Flask applications
+
+Put PyTung imports in an ordinary application module and export the framework's
+usual application object:
+
+```python title="main.py"
+import { FastAPI } from "fastapi"
+
+app = FastAPI()
+
+@app.get("/")
+async def home():
+    return {"status": "ok"}
+```
+
+Install the startup hook in the same virtual environment as FastAPI and
+Uvicorn, then use the normal server command:
+
+```console
+pytung hook install
+uvicorn main:app --reload
+```
+
+For Flask, export `app` the same way and use a WSGI server such as Gunicorn:
+
+```python title="wsgi.py"
+import { Flask } from "flask"
+
+app = Flask(__name__)
+
+@app.get("/")
+def home():
+    return {"status": "ok"}
+```
+
+```console
+pytung hook install
+gunicorn wsgi:app
+```
+
+The server imports the module and manages the application lifecycle. PyTung
+transforms only the module source; it does not start or control the server.
+Remove the environment hook with `pytung hook uninstall` when it is no longer
+needed. For Django, the same setup applies to the normal
+`project.asgi:application` or `project.wsgi:application` import path.

@@ -15,6 +15,11 @@ project-relative aliases for local modules.
 `pytung compile` can print the transformed Python or write it to a separate
 output file.
 
+For framework-managed apps, the optional import hook lets the standard Python
+import system transform project modules as they load. This keeps the framework
+in charge of application discovery, ASGI/WSGI serving, event loops, and
+requests. See [Architecture](architecture.md#standard-python-imports-and-application-servers).
+
 ## Example
 
 ```python

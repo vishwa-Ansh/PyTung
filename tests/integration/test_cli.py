@@ -29,6 +29,26 @@ def test_init_creates_default_config_without_overwriting(
     capsys.readouterr()
 
 
+def test_external_server_hook_commands(tmp_path: Path, monkeypatch, capsys) -> None:
+    import sysconfig
+
+    from pytung.runtime.import_hook import uninstall_import_hook
+
+    site_packages = tmp_path / "site-packages"
+    site_packages.mkdir()
+    monkeypatch.setattr(sysconfig, "get_paths", lambda: {"purelib": str(site_packages)})
+    monkeypatch.chdir(tmp_path)
+    try:
+        assert main(["hook", "install"]) == 0
+        assert "Installed PyTung startup hook" in capsys.readouterr().out
+        assert main(["hook", "status"]) == 0
+        assert capsys.readouterr().out.strip() == "Installed"
+        assert main(["hook", "uninstall"]) == 0
+        assert "Removed" in capsys.readouterr().out
+    finally:
+        uninstall_import_hook()
+
+
 def test_cli_compile_check_run_and_source_unchanged(tmp_path: Path, capsys) -> None:
     main_file = make_project(tmp_path)
     original = main_file.read_text()

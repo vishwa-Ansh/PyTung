@@ -17,6 +17,11 @@ from pytung.exceptions import (
     PyTungImportError,
 )
 from pytung.runtime.executor import run_file
+from pytung.runtime.import_hook import (
+    install_startup_hook,
+    startup_hook_installed,
+    uninstall_startup_hook,
+)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -35,6 +40,11 @@ def _parser() -> argparse.ArgumentParser:
     check = commands.add_parser("check", help="validate imports and Python syntax")
     check.add_argument("file")
     commands.add_parser("config", help="display effective project configuration")
+    hook = commands.add_parser("hook", help="enable PyTung imports for external Python servers")
+    hook_actions = hook.add_subparsers(dest="hook_action", required=True)
+    hook_actions.add_parser("install", help="install the startup hook in this Python environment")
+    hook_actions.add_parser("uninstall", help="remove the startup hook from this Python environment")
+    hook_actions.add_parser("status", help="show whether this environment has the startup hook")
     return parser
 
 
@@ -70,6 +80,20 @@ def main(argv: list[str] | None = None) -> int:
                     indent=2,
                 )
             )
+            return 0
+        if args.command == "hook":
+            if args.hook_action == "install":
+                target = install_startup_hook()
+                print(f"Installed PyTung startup hook: {target}")
+                print("Restart Python processes in this environment to activate it.")
+                return 0
+            if args.hook_action == "uninstall":
+                if uninstall_startup_hook():
+                    print("Removed the PyTung startup hook.")
+                else:
+                    print("The PyTung startup hook is not installed.")
+                return 0
+            print("Installed" if startup_hook_installed() else "Not installed")
             return 0
         file_path = Path(args.file).expanduser().resolve()
         config = load_config(start=file_path.parent)

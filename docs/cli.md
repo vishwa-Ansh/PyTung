@@ -57,6 +57,29 @@ side effects.
 Prints effective configuration as JSON. Discovery starts from the current
 working directory, not from a source file.
 
+## `pytung hook install|status|uninstall`
+
+External application servers import their app modules through Python's normal
+import system. Install PyTung's opt-in startup hook once in the active Python
+environment to let that importer transform PyTung syntax in project `.py`
+modules:
+
+```console
+pytung hook install
+uvicorn main:app --reload
+```
+
+The install command writes one PyTung-owned `.pth` file to that interpreter's
+`site-packages`. On startup, the hook scopes itself to the current project and
+its configured source aliases. Python's normal import system still manages
+module metadata and caching. Restart existing server processes after
+installing the hook. Use `pytung hook status` to inspect it and
+`pytung hook uninstall` to remove it from the environment.
+
+Run the command using the same Python environment that contains Uvicorn and
+the application dependencies. The startup hook is opt-in; PyTung does not
+install it automatically. `pytung run` remains the standalone script runner.
+
 ## General options and exit status
 
 - `pytung --help`: list commands and options.

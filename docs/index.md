@@ -68,6 +68,11 @@ pytung init
 pytung run main.py
 ```
 
+For FastAPI, Flask, Django, or another framework-managed application, install
+the optional import hook once in the active environment with `pytung hook
+install`; then launch the app with its normal server command. See
+[Framework-managed execution](architecture.md#standard-python-imports-and-application-servers).
+
 See [Installation](installation.md) for editable installs and wheel builds.
 
 ## What PyTung does

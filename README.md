@@ -20,6 +20,18 @@ Use `pytung run main.py` to execute the file. Python 3.11 or newer is required;
 PyTung has no runtime dependencies. Version 1.0.0 is marked as an alpha
 release.
 
+For apps launched by an external server, install PyTung's opt-in import hook in
+the same environment once:
+
+```console
+pytung hook install
+uvicorn main:app --reload
+```
+
+The hook transforms imported project modules while Python loads them. Uvicorn,
+Gunicorn, Flask, or Django continue to manage their own application lifecycle;
+`pytung run` remains for standalone scripts. See the [framework runtime guide](docs/architecture.md#standard-python-imports-and-application-servers).
+
 ## Documentation website
 
 The complete guides are available as a searchable MkDocs site. Preview it with

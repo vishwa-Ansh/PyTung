@@ -14,6 +14,7 @@ from pytung.exceptions import (
     PyTungSyntaxError,
     ResolutionError,
 )
+from pytung.runtime.import_hook import install_import_hook, uninstall_import_hook
 
 __version__ = "1.0.0"
 
@@ -33,5 +34,7 @@ __all__ = [
     "SourceMap",
     "__version__",
     "compile_source",
+    "install_import_hook",
     "transform_file",
+    "uninstall_import_hook",
 ]
