@@ -17,8 +17,14 @@ print(json.dumps({"status": "complete"}))
 ```
 
 Use `pytung run main.py` to execute the file. Python 3.11 or newer is required;
-PyTung has no runtime dependencies. Version 0.1.0 is an alpha release and has
-not yet been verified on every supported platform.
+PyTung has no runtime dependencies. Version 1.0.0 is marked as an alpha
+release.
+
+## Documentation website
+
+The complete guides are available as a searchable MkDocs site. Preview it with
+`python -m pip install -e ".[docs]"` followed by `mkdocs serve`. See the
+[documentation home](docs/index.md) and [website maintenance guide](docs/website.md).
 
 ## Get started
 

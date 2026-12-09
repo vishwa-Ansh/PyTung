@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 - Unreleased
+## 1.0.0 - Unreleased
 
 - Added universal module imports and named imports using Python's native import
   machinery, with source-aware module and attribute errors.

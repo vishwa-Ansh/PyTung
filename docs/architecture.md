@@ -41,6 +41,6 @@ as the chained cause. Other exceptions raised by user code are not wrapped.
 - Source line padding and `SourceMap` preserve the connection between generated
   code and the original file.
 
-The parser and resolver can support future editor tooling. Syntax highlighting,
-autocomplete, go-to-definition, language-server support, and type-checker
-plugins are not part of this release.
+The optional VS Code extension provides syntax coloring and runtime-based
+completion for imports. It does not replace the Python language server's full
+type checking or navigation features. See [VS Code](vscode.md).

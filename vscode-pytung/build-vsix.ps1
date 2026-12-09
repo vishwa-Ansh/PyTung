@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 $extensionRoot = (Resolve-Path $PSScriptRoot).Path
-$outputPath = Join-Path $extensionRoot "pytung-universal-import-syntax-0.1.4.vsix"
+$outputPath = Join-Path $extensionRoot "pytung-universal-import-syntax-0.1.7.vsix"
 if (Test-Path -LiteralPath $outputPath) {
     Remove-Item -LiteralPath $outputPath -Force
 }
@@ -18,7 +18,7 @@ try {
         "language-configuration.json",
         "README.md",
         "syntaxes/pytung.tmLanguage.json",
-        "icons/snake.svg"
+        "icons/python-black-white.png"
     )
     foreach ($relativePath in $files) {
         $sourcePath = Join-Path $extensionRoot $relativePath
@@ -35,7 +35,7 @@ try {
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
   <Metadata>
-    <Identity Language="en-US" Id="pytung-universal-import-syntax" Version="0.1.4" Publisher="pytung" />
+    <Identity Language="en-US" Id="pytung-universal-import-syntax" Version="0.1.7" Publisher="pytung" />
     <DisplayName>PyTung Universal Import IntelliSense</DisplayName>
     <Description>Syntax support and Python package completions for PyTung files.</Description>
     <Tags>PyTung,Python,Completion</Tags>

@@ -67,8 +67,8 @@ Both values must be TOML booleans.
 
 ### `[runtime]`
 
-- `cache` defaults to `true`, but no transformation cache is implemented in
-  version 0.1.0. This setting currently has no effect.
+- `cache` defaults to `true`, but no transformation cache is currently
+  implemented. This setting has no effect.
 
 Unknown sections and options are errors. See [Troubleshooting](troubleshooting.md)
 if a file is not being discovered or a path does not resolve.

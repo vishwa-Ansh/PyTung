@@ -2,7 +2,7 @@
   "name": "pytung-universal-import-syntax",
   "displayName": "PyTung Universal Import IntelliSense",
   "description": "Syntax support and Python package completions for PyTung files.",
-  "version": "0.1.4",
+  "version": "0.1.7",
   "publisher": "pytung",
   "engines": { "vscode": "^1.85.0" },
   "categories": ["Programming Languages"],
@@ -14,8 +14,8 @@
       "aliases": ["PyTung", "pytung"],
       "extensions": [".pyt"],
       "icon": {
-        "light": "./icons/snake.svg",
-        "dark": "./icons/snake.svg"
+        "light": "./icons/python-black-white.png",
+        "dark": "./icons/python-black-white.png"
       },
       "configuration": "./language-configuration.json"
     }],

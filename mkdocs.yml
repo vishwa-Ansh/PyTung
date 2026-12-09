@@ -1,0 +1,77 @@
+site_name: PyTung
+site_description: Learn PyTung, the JavaScript-inspired import system for Python.
+site_author: PyTung contributors
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.instant
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: cyan
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: cyan
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+nav:
+  - Home: index.md
+  - Learn:
+      - Overview: overview.md
+      - Installation: installation.md
+      - Getting started: getting-started.md
+      - Import syntax: syntax.md
+      - Configuration: configuration.md
+      - Examples: examples.md
+  - Reference:
+      - CLI: cli.md
+      - Python API: api.md
+      - Architecture: architecture.md
+      - VS Code: vscode.md
+  - Help:
+      - Troubleshooting: troubleshooting.md
+      - FAQ: faq.md
+  - Maintainers:
+      - Website maintenance: website.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - toc:
+      permalink: true
+
+plugins:
+  - search
+
+extra:
+  generator: false
+
+copyright: Copyright &copy; 2026 PyTung contributors

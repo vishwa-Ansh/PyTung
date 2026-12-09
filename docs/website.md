@@ -1,0 +1,63 @@
+# Website maintenance
+
+The documentation website is built with MkDocs Material. Markdown files in
+`docs/` are the source; `mkdocs.yml` defines the theme, search, and navigation.
+
+## Preview locally
+
+Install PyTung and the documentation extra in a virtual environment:
+
+```console
+python -m pip install -e ".[docs]"
+mkdocs serve
+```
+
+MkDocs prints a local preview address and rebuilds pages as you edit them.
+
+## Build the static site
+
+```console
+mkdocs build --strict
+```
+
+The finished static site is written to `site/`. You can serve that folder with
+any static web host. The `site/` directory is ignored by Git.
+
+## Publish to GitHub Pages
+
+After adding the repository's GitHub remote and configuring GitHub Pages for
+the `gh-pages` branch, publish with:
+
+```console
+mkdocs gh-deploy
+```
+
+This command builds the site and pushes the generated files to the remote
+`gh-pages` branch. It requires write access to that repository. See the
+[MkDocs deployment guide](https://www.mkdocs.org/user-guide/deploying-your-docs/)
+for other hosting providers and deployment workflows.
+
+## Deploy to Vercel
+
+The repository includes `vercel.json` with the MkDocs install command, strict
+build command, and `site/` output directory.
+
+1. Push this repository to GitHub, GitLab, or Bitbucket.
+2. In Vercel, choose **Add New → Project** and import the repository.
+3. Keep the Root Directory at the repository root, where `vercel.json` lives.
+4. Deploy. Vercel installs MkDocs Material, builds the documentation, and
+   serves the generated `site/` files.
+
+Vercel creates deployments from Git pushes; the production branch publishes
+the production site and other branches can be used for preview deployments.
+The exact Build and Output Directory settings are defined in `vercel.json`.
+See [Vercel's static build configuration](https://vercel.com/docs/project-configuration/vercel-json)
+and [Git deployments](https://vercel.com/docs/deployments/git) for dashboard
+details.
+
+## Edit navigation and pages
+
+- Add or reorder pages under `nav` in `mkdocs.yml`.
+- Keep page source in `docs/` and use relative Markdown links between pages.
+- Run `mkdocs build --strict` before publishing to catch broken links and
+  configuration warnings.
