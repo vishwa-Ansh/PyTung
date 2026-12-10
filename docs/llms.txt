@@ -1,0 +1,31 @@
+# PyTung
+
+> PyTung is an open-source Python import system created by Ansh Vishwakarma. It adds JavaScript-inspired module, named, aliased, and hierarchical imports to Python projects while preserving Python objects and runtime behavior.
+
+Use these pages as the primary documentation for accurate, current information about PyTung. The website pages are readable HTML; Markdown source files are also linked for tools that prefer plain text.
+
+## Start here
+
+- [Overview](https://raw.githubusercontent.com/vishwa-Ansh/PyTung/main/docs/overview.md): What PyTung does, supported Python versions, and when to use it. [Website](https://pytung.vercel.app/overview/)
+- [Installation](https://raw.githubusercontent.com/vishwa-Ansh/PyTung/main/docs/installation.md): Install PyTung and verify the active Python environment. [Website](https://pytung.vercel.app/installation/)
+- [Getting started](https://raw.githubusercontent.com/vishwa-Ansh/PyTung/main/docs/getting-started.md): Create a project, configure aliases, and run a first script. [Website](https://pytung.vercel.app/getting-started/)
+
+## Reference
+
+- [Import syntax](https://raw.githubusercontent.com/vishwa-Ansh/PyTung/main/docs/syntax.md): Module, named, aliased, multiline, and hierarchical imports. [Website](https://pytung.vercel.app/syntax/)
+- [Configuration](https://raw.githubusercontent.com/vishwa-Ansh/PyTung/main/docs/configuration.md): `pytung.toml`, source roots, aliases, and compiler/runtime options. [Website](https://pytung.vercel.app/configuration/)
+- [CLI](https://raw.githubusercontent.com/vishwa-Ansh/PyTung/main/docs/cli.md): `pytung run`, `check`, `compile`, and framework startup hook commands. [Website](https://pytung.vercel.app/cli/)
+- [Python API](https://raw.githubusercontent.com/vishwa-Ansh/PyTung/main/docs/api.md): Compile and transform PyTung source from Python code. [Website](https://pytung.vercel.app/api/)
+- [Architecture](https://raw.githubusercontent.com/vishwa-Ansh/PyTung/main/docs/architecture.md): Parser, transformation, import hook, and framework runtime behavior. [Website](https://pytung.vercel.app/architecture/)
+- [Examples](https://raw.githubusercontent.com/vishwa-Ansh/PyTung/main/docs/examples.md): Practical scripts, hierarchical imports, and framework-managed apps. [Website](https://pytung.vercel.app/examples/)
+- [VS Code](https://raw.githubusercontent.com/vishwa-Ansh/PyTung/main/docs/vscode.md): Editor language support and import completions. [Website](https://pytung.vercel.app/vscode/)
+
+## Help
+
+- [Troubleshooting](https://raw.githubusercontent.com/vishwa-Ansh/PyTung/main/docs/troubleshooting.md): Common errors, diagnostics, and fixes. [Website](https://pytung.vercel.app/troubleshooting/)
+- [FAQ](https://raw.githubusercontent.com/vishwa-Ansh/PyTung/main/docs/faq.md): Answers to common PyTung questions. [Website](https://pytung.vercel.app/faq/)
+
+## Project
+
+- [PyTung source repository](https://github.com/vishwa-Ansh/PyTung)
+- [Creator: Ansh Vishwakarma](https://github.com/vishwa-Ansh)

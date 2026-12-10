@@ -25,6 +25,11 @@ any static web host. The `site/` directory is ignored by Git intentionally:
 Vercel runs the MkDocs build from the tracked source files during deployment,
 then publishes the generated `site/` directory as the output.
 
+The build publishes `sitemap.xml`, `robots.txt`, and `llms.txt` at the site
+root. The sitemap helps search crawlers discover documentation pages. The
+`llms.txt` file is a curated map for tools that choose to read it; it does not
+replace public, crawlable pages or guarantee that an AI service will use them.
+
 ## Publish to GitHub Pages
 
 After adding the repository's GitHub remote and configuring GitHub Pages for
