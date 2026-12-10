@@ -1,4 +1,10 @@
+Title: PyTung: Python Import System by Ansh Vishwakarma
+Description: PyTung is an open-source Python import system created by Ansh Vishwakarma. Learn its JavaScript-inspired imports, nested package imports, configuration, and CLI.
+Author: Ansh Vishwakarma
+
 # PyTung
+
+Created and maintained by [Ansh Vishwakarma](https://github.com/vishwa-Ansh).
 
 **JavaScript-inspired imports for Python projects.** PyTung lets you import
 modules, selected objects, and names from nested package modules in a compact

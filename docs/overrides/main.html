@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block site_meta %}
+  {{ super() }}
+  {% set page_description = page.meta.description if page.meta and page.meta.description else config.site_description %}
+  {% set page_title = page.meta.title if page.meta and page.meta.title else (page.title | striptags ~ " | " ~ config.site_name if page.title and not page.is_homepage else config.site_name) %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:title" content="{{ page_title }}">
+  <meta property="og:description" content="{{ page_description }}">
+  <meta property="og:url" content="{{ page.canonical_url or config.site_url }}">
+  <meta property="og:image" content="{{ config.site_url }}assets/python-black-white.png">
+  <meta property="og:image:alt" content="PyTung black and white Python logo">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ page_title }}">
+  <meta name="twitter:description" content="{{ page_description }}">
+  <meta name="twitter:image" content="{{ config.site_url }}assets/python-black-white.png">
+  {% if page.is_homepage %}
+    {% set structured_data = {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "PyTung",
+          "alternateName": "PyTung Python Import Library",
+          "url": config.site_url
+        },
+        {
+          "@type": "SoftwareSourceCode",
+          "name": "PyTung",
+          "description": page_description,
+          "url": config.site_url,
+          "codeRepository": "https://github.com/vishwa-Ansh/PyTung",
+          "programmingLanguage": "Python",
+          "author": {
+            "@type": "Person",
+            "name": "Ansh Vishwakarma",
+            "url": "https://github.com/vishwa-Ansh",
+            "sameAs": "https://github.com/vishwa-Ansh"
+          }
+        }
+      ]
+    } %}
+    <script type="application/ld+json">{{ structured_data | tojson }}</script>
+  {% endif %}
+{% endblock %}
+
+{% block htmltitle %}
+  {% if page.meta and page.meta.title %}
+    <title>{{ page.meta.title | striptags }}</title>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}

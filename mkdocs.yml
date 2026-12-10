@@ -1,10 +1,11 @@
 site_name: PyTung
 site_url: https://pytung.vercel.app/
-site_description: Learn PyTung, the JavaScript-inspired import system for Python.
-site_author: PyTung contributors
+site_description: PyTung is an open-source Python import system created by Ansh Vishwakarma. Learn its import syntax, configuration, CLI, and runtime integration.
+site_author: Ansh Vishwakarma
 
 theme:
   name: material
+  custom_dir: docs/overrides
   language: en
   logo: assets/python-black-white.png
   favicon: favicon.png
@@ -53,6 +54,7 @@ nav:
       - Website maintenance: website.md
 
 markdown_extensions:
+  - meta
   - admonition
   - attr_list
   - md_in_html
@@ -76,5 +78,9 @@ plugins:
 
 extra:
   generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/vishwa-Ansh
+      name: Ansh Vishwakarma on GitHub
 
-copyright: Copyright &copy; 2026 PyTung contributors
+copyright: Copyright &copy; 2026 Ansh Vishwakarma · PyTung
